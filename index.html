@@ -1027,6 +1027,28 @@ body.sheet-open .selbar{opacity:0;pointer-events:none;transform:translate(-50%,3
 
 <div class="selbar" id="selbar" hidden><span id="selc">0</span><button class="btn g rp" id="selall">Tutte</button><button class="btn rp" id="selmv">Sposta</button><button class="btn g r rp" id="seldel" aria-label="Elimina selezionate"><svg class="i"><use href="#i-trash"/></svg></button></div>
 
+<div class="sheet set" id="syn" role="dialog" aria-label="Sincronizzazione">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="shd"><h3>Sincronizzazione</h3><button class="ib" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sec" id="sbSec" style="margin-top:6px">
+    <div id="sbForm">
+      <input id="sbUrl" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sbKey" placeholder="Chiave anon / publishable" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sbMail" type="email" placeholder="Email" autocomplete="username" autocapitalize="off">
+      <input id="sbPass" type="password" placeholder="Password (min. 6 caratteri)" autocomplete="current-password">
+      <div class="sbb"><button class="btn rp" id="sbIn">Accedi</button><button class="btn g rp" id="sbUp">Crea account</button></div>
+      <details class="sbd"><summary>Come si configura (una volta sola)</summary>
+        <ol><li>Crea un progetto gratuito su supabase.com.</li><li>In SQL Editor incolla ed esegui lo script qui sotto.</li><li>In Authentication › Providers › Email disattiva "Confirm email".</li><li>In Project Settings › API copia Project URL e la chiave anon e incollale qui sopra.</li><li>Crea l'account, poi su ogni dispositivo fai solo "Accedi".</li></ol>
+        <button class="btn g rp" id="sbCp">Copia lo script SQL</button></details>
+    </div>
+    <div id="sbDone" hidden>
+      <p class="sbw" id="sbWho"></p>
+      <div class="sbb"><button class="btn rp" id="sbNow">Sincronizza ora</button><button class="btn g r rp" id="sbOut">Esci</button></div>
+    </div>
+    <p class="sdh" id="sbst"></p>
+  </div>
+</div>
+
 <div class="sheet set" id="set" role="dialog" aria-label="Impostazioni">
   <div class="grab" aria-hidden="true"></div>
   <div class="shd"><h2 style="margin:0">Impostazioni</h2><button class="ib" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
@@ -1045,23 +1067,7 @@ body.sheet-open .selbar{opacity:0;pointer-events:none;transform:translate(-50%,3
   <div class="sec" id="aspSec"><label>Aspetto</label>
     <div class="seg" id="thm"><button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button></div></div>
   <div class="sec"><label>Colore principale</label><div class="sw" id="sw"></div></div>
-  <div class="sec" id="sbSec"><label>Sincronizzazione (Supabase)</label>
-    <div id="sbForm">
-      <input id="sbUrl" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <input id="sbKey" placeholder="Chiave anon / publishable" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <input id="sbMail" type="email" placeholder="Email" autocomplete="username" autocapitalize="off">
-      <input id="sbPass" type="password" placeholder="Password (min. 6 caratteri)" autocomplete="current-password">
-      <div class="sbb"><button class="btn rp" id="sbIn">Accedi</button><button class="btn g rp" id="sbUp">Crea account</button></div>
-      <details class="sbd"><summary>Come si configura (una volta sola)</summary>
-        <ol><li>Crea un progetto gratuito su supabase.com.</li><li>In SQL Editor incolla ed esegui lo script qui sotto.</li><li>In Authentication › Providers › Email disattiva "Confirm email".</li><li>In Project Settings › API copia Project URL e la chiave anon e incollale qui sopra.</li><li>Crea l'account, poi su ogni dispositivo fai solo "Accedi".</li></ol>
-        <button class="btn g rp" id="sbCp">Copia lo script SQL</button></details>
-    </div>
-    <div id="sbDone" hidden>
-      <p class="sbw" id="sbWho"></p>
-      <div class="sbb"><button class="btn rp" id="sbNow">Sincronizza ora</button><button class="btn g r rp" id="sbOut">Esci</button></div>
-    </div>
-    <p class="sdh" id="sbst"></p>
-  </div>
+  <div class="sec"><label>Sincronizzazione</label><button class="btn g rp" id="sbOpen" style="width:100%">Sincronizza PC e iPhone…</button><p class="sdh" id="sbMini"></p></div>
   <div class="bs">
     <button class="btn g rp" id="inst" hidden>Installa come app</button>
     <button class="btn g rp" id="exp">Esporta backup</button>
@@ -1784,7 +1790,7 @@ async function sbSync(){
   const t=new Date();sbSt('Sincronizzato alle '+pad(t.getHours())+':'+pad(t.getMinutes()))
  }catch(e){sbSt(e&&e.message==='Failed to fetch'?'Offline: riproverò appena possibile':(e&&e.message)||'Errore di sincronizzazione',true)}
  sbBusy=false;if(sbAgain){sbAgain=false;syncDirty()}}
-function drawSb(){const on=sbOn();$('sbForm').hidden=on;$('sbDone').hidden=!on;
+function drawSb(){const on=sbOn();if($('sbMini'))$('sbMini').textContent=on?'Attiva: '+(sbs.user.email||'account'):'Non attiva: i dati restano su questo dispositivo.';$('sbForm').hidden=on;$('sbDone').hidden=!on;
  if(on)$('sbWho').textContent='Connesso: '+(sbs.user.email||'account');
  else{$('sbUrl').value=sbc.url||'';$('sbKey').value=sbc.key||''}}
 async function sbAuth(signup){
@@ -1798,6 +1804,7 @@ async function sbAuth(signup){
   if(!d.access_token){sbSt('Account creato: conferma l\'email, poi tocca Accedi');return}
   sbSession(d);$('sbPass').value='';ls(SBB,'');drawSb();sbSync()}
  catch(e){sbSt(e.message==='Failed to fetch'?'Impossibile raggiungere Supabase: controlla l\'URL':e.message,true)}}
+$('sbOpen').onclick=()=>{drawSb();show('syn')};
 $('sbIn').onclick=()=>sbAuth(false);$('sbUp').onclick=()=>sbAuth(true);
 $('sbNow').onclick=()=>sbSync();
 $('sbOut').onclick=()=>{sbs=null;ls(SBS,'');ls(SBB,'');drawSb();sbSt('Disconnesso: i dati restano su questo dispositivo')};
