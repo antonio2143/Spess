@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Spese">
 <meta name="theme-color" content="#090b14">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -776,6 +776,7 @@ box-shadow:inset 0 0 0 1px #00000030,inset 0 1px 0 #fff9,0 1px 2px #0005}
     <div class="seg" id="thm"><button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button></div></div>
   <div class="sec"><label>Colore principale</label><div class="sw" id="sw"></div></div>
   <div class="bs">
+    <button class="btn g rp" id="inst" hidden>Installa come app</button>
     <button class="btn g rp" id="exp">Esporta backup</button>
     <button class="btn g rp" id="impb">Importa backup</button>
     <button class="btn g rp" id="smp">Dati di esempio</button>
@@ -1433,6 +1434,22 @@ setTimeout(()=>{if(!launch)return;if(launch.open)openSheet();if(launch.toast)toa
  let done=false;const end=()=>{if(done)return;done=true;R.classList.add('booted');$('splash').classList.add('out');requestAnimationFrame(()=>R.classList.remove('boot'));
   setTimeout(()=>{$('splash').style.display='none';R.classList.remove('booted')},800)};
  $('splash').addEventListener('click',end);setTimeout(end,reduce?600:2300)})();
+
+/* ---------- PWA: offline, installazione, dati protetti ---------- */
+(function(){
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>{if(!p)navigator.storage.persist()})}catch(e){}
+ const b=$('inst');if(!b||standalone)return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ let ev=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+ addEventListener('appinstalled',()=>{b.hidden=true;ev=null;toast('App installata')});
+ if(ios)b.hidden=false;
+ b.onclick=async()=>{
+  if(ev){ev.prompt();try{await ev.userChoice}catch(e){}ev=null;b.hidden=true;return}
+  toast(ios?'Tocca Condividi, poi "Aggiungi alla schermata Home"':'Apri il menu ⋮ del browser e scegli "Installa app"')};
+})();
 }
 </script>
 </body>
