@@ -956,6 +956,12 @@ body.sheet-open .selbar{opacity:0;pointer-events:none;transform:translate(-50%,3
  #sheet .acts{padding-top:6px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
  #sheet .seg.kind button{height:32px}
 }
+/* ===== SYNC ===== */
+.set .sec input{margin-bottom:8px}
+.sbb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.sbd{margin-top:12px;font-size:13px;color:var(--mute)}.sbd summary{cursor:pointer;padding:6px 4px;font-weight:600}
+.sbd ol{margin:6px 0 12px;padding-left:20px;line-height:1.5}
+.set .sbw{margin:0 4px 12px;font-size:15px;color:var(--ink);font-weight:500;word-break:break-all}
 /* ===== DESKTOP ===== */
 @media(min-width:900px){
  .bar{padding-left:0;padding-right:0}
@@ -1039,6 +1045,23 @@ body.sheet-open .selbar{opacity:0;pointer-events:none;transform:translate(-50%,3
   <div class="sec" id="aspSec"><label>Aspetto</label>
     <div class="seg" id="thm"><button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button></div></div>
   <div class="sec"><label>Colore principale</label><div class="sw" id="sw"></div></div>
+  <div class="sec" id="sbSec"><label>Sincronizzazione (Supabase)</label>
+    <div id="sbForm">
+      <input id="sbUrl" placeholder="Project URL (https://xxxx.supabase.co)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sbKey" placeholder="Chiave anon / publishable" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sbMail" type="email" placeholder="Email" autocomplete="username" autocapitalize="off">
+      <input id="sbPass" type="password" placeholder="Password (min. 6 caratteri)" autocomplete="current-password">
+      <div class="sbb"><button class="btn rp" id="sbIn">Accedi</button><button class="btn g rp" id="sbUp">Crea account</button></div>
+      <details class="sbd"><summary>Come si configura (una volta sola)</summary>
+        <ol><li>Crea un progetto gratuito su supabase.com.</li><li>In SQL Editor incolla ed esegui lo script qui sotto.</li><li>In Authentication › Providers › Email disattiva "Confirm email".</li><li>In Project Settings › API copia Project URL e la chiave anon e incollale qui sopra.</li><li>Crea l'account, poi su ogni dispositivo fai solo "Accedi".</li></ol>
+        <button class="btn g rp" id="sbCp">Copia lo script SQL</button></details>
+    </div>
+    <div id="sbDone" hidden>
+      <p class="sbw" id="sbWho"></p>
+      <div class="sbb"><button class="btn rp" id="sbNow">Sincronizza ora</button><button class="btn g r rp" id="sbOut">Esci</button></div>
+    </div>
+    <p class="sdh" id="sbst"></p>
+  </div>
   <div class="bs">
     <button class="btn g rp" id="inst" hidden>Installa come app</button>
     <button class="btn g rp" id="exp">Esporta backup</button>
@@ -1047,7 +1070,7 @@ body.sheet-open .selbar{opacity:0;pointer-events:none;transform:translate(-50%,3
     <button class="btn g r rp" id="clr">Cancella tutto</button>
   </div>
   <input type="file" id="imp" accept="application/json,.json" hidden>
-  <p>I dati restano salvati solo su questo dispositivo, nel browser. Fai ogni tanto un backup: è un file che puoi reimportare qui o su un altro telefono.</p>
+  <p>Senza sincronizzazione i dati restano solo su questo dispositivo. Con l'accesso Supabase si allineano da soli su tutti i tuoi dispositivi; il backup resta utile come copia di sicurezza.</p>
 </div>
 
 <div class="sheet set" id="catl" role="dialog" aria-label="Categorie">
@@ -1203,8 +1226,8 @@ const dLab=dt=>dt.getDate()+' '+MES3[dt.getMonth()];
 const pLabel=m=>{if(SD===1){const[y,mo]=m.split('-').map(Number);return MESI[mo-1]+' '+y}const a=pStart(m),b=pStart(shiftMonth(m,1));b.setDate(b.getDate()-1);return dLab(a)+' – '+dLab(b)};
 const pSpeso=m=>SD===1?'Speso a '+MESI[+m.slice(5)-1]:'Speso dal '+dLab(pStart(m));
 let budget=+(ls('spese.budget')||0),month=periodOf(iso(new Date())),filter=null,query='',D=null,lastDel=null,pieSig='';
-const save=()=>ls('spese.v1',JSON.stringify(items));
-const saveCats=()=>{ls('spese.cats',JSON.stringify(cats));reCM()};
+const save=()=>{ls('spese.v1',JSON.stringify(items));syncDirty()};
+const saveCats=()=>{ls('spese.cats',JSON.stringify(cats));reCM();syncDirty()};
 $('today').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});
@@ -1674,7 +1697,7 @@ $('spSeg').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;buzz()
 function drawSD(){$('sday').value=SD;$('sdh').textContent=SD===1?"Il periodo va dal 1° all'ultimo giorno del mese.":`Ogni periodo va dal giorno ${SD} al giorno ${SD===1?'':SD-1} del mese dopo (es. ${pLabel(curP())}). Utile se, per esempio, lo stipendio arriva il ${SD}.`}
 function setSD(v){v=Math.min(31,Math.max(1,parseInt(v)||1));if(v===SD){drawSD();return}SD=v;ls('spese.startday',String(SD));month=curP();pieSig='';drawSD();render()}
 $('sdm').onclick=()=>{buzz();setSD(SD-1)};$('sdp').onclick=()=>{buzz();setSD(SD+1)};$('sday').addEventListener('change',e=>setSD(e.target.value));
-function openSet(){drawSD();drawQo();drawSp();$('bud').value=budget?String(budget).replace('.',','):'';$('uname').value=ls('spese.name')||'';drawIsg();show('set')}
+function openSet(){drawSb();drawSD();drawQo();drawSp();$('bud').value=budget?String(budget).replace('.',','):'';$('uname').value=ls('spese.name')||'';drawIsg();show('set')}
 $('skg').onclick=e=>{const b=e.target.closest('[data-sk]');if(!b||b.dataset.sk===skin)return;buzz();skin=b.dataset.sk;ls('spese.skin',skin);
  const pre={classic:['#7cf2c4','tile'],pixel:['#e83838','pixel'],liquid:['#0a84ff','liquid'],clay:['#9b7bff','clay'],metal:['#d9dce4','orb'],peach:['#ef8a3a','glass'],oceano:['#1a8cff','glass'],menta:['#26b36f','glass'],notte:['#9a78ff','liquid'],foresta:['#3ddc97','glass'],carta:['#1d3fbb','tile']}[skin];ls('spese.accent',pre[0]);icoStyle=pre[1];ls('spese.icostyle',icoStyle);
  applyLook();drawIsg();pieSig='';render();onScroll();toast('Tema '+SKINS.find(z=>z[0]===skin)[1])};
@@ -1689,7 +1712,7 @@ function sample(){
    items.push({id:uid(),amount:Math.round((t[2]+Math.random()*(t[3]-t[2]))*100)/100,cat:t[0],note:t[1],date:iso(new Date(y,mo,1+Math.floor(Math.random()*last))),ts:Date.now()-i})}}
  items.forEach(x=>{if(!CM[x.cat])x.cat='altro'});save();render();
 }
-$('bud').addEventListener('input',e=>{budget=Math.max(0,parseFloat(e.target.value.replace(',','.'))||0);ls('spese.budget',String(budget));render()});
+$('bud').addEventListener('input',e=>{budget=Math.max(0,parseFloat(e.target.value.replace(',','.'))||0);ls('spese.budget',String(budget));syncDirty();render()});
 $('exp').onclick=async()=>{const txt=JSON.stringify({app:'spese',v:2,budget,cats,items},null,1);
  if(window.self!==window.top){try{await navigator.clipboard.writeText(txt);toast('Backup copiato negli appunti')}catch(e){toast('Copia non riuscita')}return}
  const b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spese-backup-'+today()+'.json';
@@ -1702,6 +1725,88 @@ $('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
   if(!Array.isArray(d)&&d.budget>0&&!budget){budget=+d.budget;ls('spese.budget',String(budget))}
   save();render();hideAll();toast(n+' spese importate')}catch(err){toast('File non valido')}
  e.target.value=''};
+/* ---------- Sincronizzazione Supabase ---------- */
+const SBK='spese.sb',SBS='spese.sbsess',SBB='spese.sbbase';
+const sbj=k=>{try{return JSON.parse(ls(k))}catch(e){return null}};
+let sbc=sbj(SBK)||{url:'',key:''},sbs=sbj(SBS),sbBusy=false,sbAgain=false,sbT=0;
+const sbOn=()=>!!(sbc.url&&sbc.key&&sbs&&sbs.user&&sbs.access_token);
+const sbBase=()=>sbc.url.replace(/\/+$/,'');
+function sbSt(m,err){const e=$('sbst');if(!e)return;e.textContent=m||'';e.style.color=err?'#ff453a':''}
+function syncDirty(){if(!sbOn())return;clearTimeout(sbT);sbT=setTimeout(sbSync,1500)}
+function sbSession(d){sbs={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600),user:d.user||(sbs&&sbs.user)};ls(SBS,JSON.stringify(sbs))}
+async function sbRefresh(force){
+ if(!sbs)throw new Error('Sessione assente');
+ if(!force&&sbs.expires_at*1000-Date.now()>60000)return;
+ const r=await fetch(sbBase()+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:sbc.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sbs.refresh_token})});
+ if(!r.ok){sbs=null;ls(SBS,'');drawSb();throw new Error('Sessione scaduta: accedi di nuovo')}
+ sbSession(await r.json())}
+async function sbReq(path,o={}){await sbRefresh();
+ return fetch(sbBase()+path,{...o,headers:{apikey:sbc.key,Authorization:'Bearer '+sbs.access_token,'Content-Type':'application/json',...(o.headers||{})}})}
+const cj=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,i)=>(o[i]=x[i],o),{}):x);
+const sbSnap=()=>({items:Object.fromEntries(items.map(x=>[String(x.id),cj(x)])),cats:cj(cats),budget:String(budget)});
+const sbRem=rd=>{const R={items:{},cats:null,budget:null};if(rd){(rd.items||[]).filter(valid).forEach(x=>{R.items[String(x.id)]=cj(x)});if(Array.isArray(rd.cats)&&rd.cats.length)R.cats=cj(rd.cats);if(rd.budget!=null)R.budget=String(rd.budget)}return R};
+function sbPick(l,r,b){if(r==null||r===l)return l;return b===l?r:l}
+function sbMerge(L,rd,B){
+ const R=sbRem(rd);
+ const out=[],ids=new Set([...Object.keys(L.items),...Object.keys(R.items)]);
+ ids.forEach(id=>{const l=L.items[id],r=R.items[id],b=B.items[id];let v;
+  if(l!==undefined&&r!==undefined)v=l===r?l:(b===l?r:l);
+  else if(l!==undefined)v=(b===undefined||l!==b)?l:undefined;
+  else v=(b===undefined||r!==b)?r:undefined;
+  if(v!==undefined)out.push(v)});
+ return{items:out,cats:sbPick(L.cats,R.cats,B.cats),budget:sbPick(L.budget,R.budget,B.budget)}}
+function sbApply(m){
+ const before=JSON.stringify(sbSnap());
+ items=m.items.map(z=>JSON.parse(z)).filter(valid);
+ try{let c=JSON.parse(m.cats);c=(Array.isArray(c)&&c.length?c:DEF).filter(z=>z&&z.id&&z.n).map(cleanCat);if(!c.some(z=>z.id==='altro'))c.push({...DEF[9]});cats=c}catch(e){}
+ budget=+m.budget||0;
+ ls('spese.v1',JSON.stringify(items));ls('spese.cats',JSON.stringify(cats));ls('spese.budget',String(budget));reCM();
+ if(JSON.stringify(sbSnap())!==before){seen.clear();pieSig='';render()}}
+async function sbSync(){
+ if(!sbOn())return;if(sbBusy){sbAgain=true;return}sbBusy=true;clearTimeout(sbT);
+ try{sbSt('Sincronizzo…');let ok=false;
+  for(let n=0;n<4&&!ok;n++){
+   const r=await sbReq('/rest/v1/spese_sync?select=data,updated_at&user_id=eq.'+sbs.user.id);
+   if(r.status===401){await sbRefresh(true);continue}
+   if(!r.ok)throw new Error(r.status===404?'Tabella non trovata: esegui lo script SQL':'Errore '+r.status);
+   const row=(await r.json())[0]||null,rd=row&&row.data&&row.data.items?row.data:null;
+   const B=sbj(SBB)||{items:{},cats:null,budget:null},L=sbSnap(),m=sbMerge(L,rd,rd?B:{items:{},cats:null,budget:null});
+   sbApply(m);
+   const S=sbSnap(),RR=sbRem(rd),same=!!rd&&cj(S)===cj(RR);
+   if(same){ls(SBB,JSON.stringify(S));ok=true;break}
+   const data={items:items,cats:cats,budget:budget},now=new Date().toISOString();
+   let w;
+   if(row)w=await sbReq('/rest/v1/spese_sync?user_id=eq.'+sbs.user.id+'&updated_at=eq.'+encodeURIComponent(row.updated_at),{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data,updated_at:now})});
+   else w=await sbReq('/rest/v1/spese_sync',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({user_id:sbs.user.id,data,updated_at:now})});
+   if(w.ok){const j=await w.json();if(Array.isArray(j)?j.length:true){ls(SBB,JSON.stringify(S));ok=true}}
+   else if(w.status!==409)throw new Error('Errore '+w.status)}
+  if(!ok)throw new Error('Conflitto: riprova');
+  const t=new Date();sbSt('Sincronizzato alle '+pad(t.getHours())+':'+pad(t.getMinutes()))
+ }catch(e){sbSt(e&&e.message==='Failed to fetch'?'Offline: riproverò appena possibile':(e&&e.message)||'Errore di sincronizzazione',true)}
+ sbBusy=false;if(sbAgain){sbAgain=false;syncDirty()}}
+function drawSb(){const on=sbOn();$('sbForm').hidden=on;$('sbDone').hidden=!on;
+ if(on)$('sbWho').textContent='Connesso: '+(sbs.user.email||'account');
+ else{$('sbUrl').value=sbc.url||'';$('sbKey').value=sbc.key||''}}
+async function sbAuth(signup){
+ const url=$('sbUrl').value.trim().replace(/\/+$/,''),key=$('sbKey').value.trim(),email=$('sbMail').value.trim(),password=$('sbPass').value;
+ if(!/^https:\/\/.+/.test(url)||!key||!email||password.length<6){sbSt('Compila URL, chiave, email e password (min. 6)',true);return}
+ sbc={url,key};ls(SBK,JSON.stringify(sbc));sbSt(signup?'Creo l\'account…':'Accedo…');
+ try{const r=await fetch(url+(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.msg||d.error_description||d.message||'Errore '+r.status);
+  if(!d.access_token){sbSt('Account creato: conferma l\'email, poi tocca Accedi');return}
+  sbSession(d);$('sbPass').value='';ls(SBB,'');drawSb();sbSync()}
+ catch(e){sbSt(e.message==='Failed to fetch'?'Impossibile raggiungere Supabase: controlla l\'URL':e.message,true)}}
+$('sbIn').onclick=()=>sbAuth(false);$('sbUp').onclick=()=>sbAuth(true);
+$('sbNow').onclick=()=>sbSync();
+$('sbOut').onclick=()=>{sbs=null;ls(SBS,'');ls(SBB,'');drawSb();sbSt('Disconnesso: i dati restano su questo dispositivo')};
+const SBSQL="create table if not exists spese_sync(\n  user_id uuid primary key references auth.users(id) on delete cascade,\n  data jsonb not null default '{}',\n  updated_at timestamptz not null default now()\n);\nalter table spese_sync enable row level security;\ncreate policy \"own row\" on spese_sync for all to authenticated\n  using (auth.uid()=user_id) with check (auth.uid()=user_id);";
+$('sbCp').onclick=async()=>{try{await navigator.clipboard.writeText(SBSQL);toast('Script SQL copiato')}catch(e){const t=document.createElement('textarea');t.value=SBSQL;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Script SQL copiato')}catch(_){toast('Copia non riuscita')}t.remove()}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbSync()});
+addEventListener('online',()=>sbSync());
+setInterval(()=>{if(!document.hidden)sbSync()},60000);
+setTimeout(sbSync,900);
+
 $('smp').onclick=()=>{sample();hideAll();toast('Dati di esempio caricati')};
 let clrT=0;$('clr').onclick=()=>{if(Date.now()-clrT>3000){clrT=Date.now();$('clr').textContent='Tocca ancora';setTimeout(()=>$('clr').textContent='Cancella tutto',3000);return}
  items=[];seen.clear();save();$('clr').textContent='Cancella tutto';clrT=0;render();hideAll();toast('Tutte le spese cancellate')};
