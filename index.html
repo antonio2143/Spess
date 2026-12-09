@@ -1788,7 +1788,8 @@ function drawSb(){const on=sbOn();$('sbForm').hidden=on;$('sbDone').hidden=!on;
  if(on)$('sbWho').textContent='Connesso: '+(sbs.user.email||'account');
  else{$('sbUrl').value=sbc.url||'';$('sbKey').value=sbc.key||''}}
 async function sbAuth(signup){
- const url=$('sbUrl').value.trim().replace(/\/+$/,''),key=$('sbKey').value.trim(),email=$('sbMail').value.trim(),password=$('sbPass').value;
+ let url=$('sbUrl').value.trim();try{url=new URL(/^https?:\/\//.test(url)?url:'https://'+url).origin}catch(e){url=''}
+ const key=$('sbKey').value.trim(),email=$('sbMail').value.trim(),password=$('sbPass').value;
  if(!/^https:\/\/.+/.test(url)||!key||!email||password.length<6){sbSt('Compila URL, chiave, email e password (min. 6)',true);return}
  sbc={url,key};ls(SBK,JSON.stringify(sbc));sbSt(signup?'Creo l\'account…':'Accedo…');
  try{const r=await fetch(url+(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password'),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
