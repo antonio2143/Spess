@@ -285,7 +285,7 @@ h2{font-size:20px;font-weight:700;margin:0;letter-spacing:-.02em}
         <div class="dax" id="dax"></div>
       </section>
       <section class="card c3" id="mov">
-        <div class="hd"><h2>Movimenti</h2><button class="chip" id="fchip" hidden></button></div>
+        <div class="hd"><h2>Movimenti</h2><span class="hdr"><button class="chip" id="fchip" hidden></button><button class="chip" id="selb" hidden>Seleziona</button></span></div>
         <div class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Cerca tra le spese" autocomplete="off" aria-label="Cerca"><button id="qx" aria-label="Cancella ricerca" hidden><svg class="i"><use href="#i-x"/></svg></button></div>
         <div id="list"></div>
       </section>
@@ -620,6 +620,34 @@ box-shadow:inset 0 0 0 1px #00000030,inset 0 1px 0 #fff9,0 1px 2px #0005}
 .tabbar.mini .tbadd{width:52px;height:52px;font-size:23px}
 
 
+
+/* ===== SELEZIONE MULTIPLA ===== */
+.hdr{display:flex;gap:8px;align-items:center}
+.chk{display:none;position:absolute;left:8px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:2px solid var(--mute);place-items:center;color:#fff;transition:background .2s,border-color .2s,transform .3s var(--spring)}
+.chk .i{width:14px;height:14px;stroke-width:3;opacity:0;transform:scale(.4);transition:.25s var(--spring)}
+body.selmode .chk{display:grid}
+body.selmode .it{padding-left:44px!important}
+body.selmode .it .chev,body.selmode .it .x{visibility:hidden}
+.row.sel .chk{background:var(--acc);border-color:var(--acc);transform:scale(1.06)}
+.row.sel .chk .i{opacity:1;transform:none}
+.row.sel .it{background:color-mix(in srgb,var(--acc) 13%,transparent)}
+.dsel{display:none;font-style:normal;opacity:.7;text-transform:none}
+body.selmode .dsel{display:inline}
+body.selmode .day{cursor:pointer}
+body.selmode .fab,body.selmode .tabbar{opacity:0;pointer-events:none;transform:translateY(20px)}
+.selbar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;border-radius:999px;background:linear-gradient(180deg,var(--s1),var(--s2));border:1px solid var(--line2);box-shadow:0 18px 40px -14px var(--kshadow),0 2px 0 var(--hi) inset;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:selin .45s var(--spring);white-space:nowrap}
+@keyframes selin{from{transform:translate(-50%,40px);opacity:0}}
+.selbar[hidden]{display:none}
+body.sheet-open .selbar{opacity:0;pointer-events:none;transform:translate(-50%,30px);transition:.25s}
+.selbar #selc{font-weight:700;font-variant-numeric:tabular-nums;margin-right:4px}
+.selbar .btn{min-height:44px;padding:0 16px;border-radius:999px;width:auto}
+.selbar #seldel{padding:0 14px;color:var(--red)}
+.selbar .btn:disabled{opacity:.4;pointer-events:none}
+.mvq{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.mvq .chip.on{background:var(--acc);color:#fff;box-shadow:0 8px 18px -8px var(--acc)}
+.mvd{width:100%;min-height:52px;font-size:17px;margin-bottom:10px}
+#mvok{width:100%;flex:1}
+.mvs{margin:0 0 14px;text-align:center;color:var(--mute);font-size:14px;min-height:20px}
 /* ===== TEMA PESCA ===== */
 .skp.peach{background:radial-gradient(70% 60% at 20% 0,#f6a867,transparent 70%),linear-gradient(180deg,#f9d3ab,#fbeadb)}
 .skp.peach::before{content:'';position:absolute;left:10px;right:10px;top:12px;height:34px;border-radius:14px;background:linear-gradient(150deg,#ffffffa0,#ffffff50);box-shadow:inset 0 1px 0 #fff,0 6px 12px -6px #c9692a80}
@@ -785,6 +813,17 @@ box-shadow:inset 0 0 0 1px #00000030,inset 0 1px 0 #fff9,0 1px 2px #0005}
   <div class="kp" id="kp"></div>
   <div class="acts"><button class="btn g r rp" id="del" hidden><svg class="i"><use href="#i-trash"/></svg>Elimina</button><button class="btn rp" id="ok">Aggiungi</button></div>
 </div>
+
+<div class="sheet" id="mvsh" role="dialog" aria-label="Sposta spese">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="shd"><h3 id="mvT">Sposta spese</h3><button class="ib" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="mvq" id="mvq"></div>
+  <input id="mvd" class="mvd" type="date" aria-label="Nuova data">
+  <p class="mvs" id="mvs"></p>
+  <div class="acts"><button class="btn rp" id="mvok">Sposta</button></div>
+</div>
+
+<div class="selbar" id="selbar" hidden><span id="selc">0</span><button class="btn g rp" id="selall">Tutte</button><button class="btn rp" id="selmv">Sposta</button><button class="btn g r rp" id="seldel" aria-label="Elimina selezionate"><svg class="i"><use href="#i-trash"/></svg></button></div>
 
 <div class="sheet set" id="set" role="dialog" aria-label="Impostazioni">
   <div class="grab" aria-hidden="true"></div>
@@ -1132,12 +1171,13 @@ function render(){
  const fc=$('fchip');fc.hidden=!filter;if(filter)fc.innerHTML=ico(gc(filter).i,gc(filter).c)+esc(gc(filter).n)+' '+svg('x');
  const q=query.toLowerCase();
  const li=mi.filter(x=>(!filter||x.cat===filter)&&(!q||(x.note||'').toLowerCase().includes(q)||gc(x.cat).n.toLowerCase().includes(q)||subName(x).toLowerCase().includes(q)||String(x.amount).replace('.',',').includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+ pruneSel(li,mi);
  if(!mi.length){$('list').innerHTML=`<div class="empty">${ico('wallet','#8e8e93')}<p>Nessuna spesa ${SD===1?'a '+MESI[m-1]:'in questo periodo'}.<br>Tocca + per aggiungerne una.</p>${items.length?'':'<button class="btn g rp" data-a="smp">Prova con dati di esempio</button>'}</div>`;return}
  if(!li.length){$('list').innerHTML=`<div class="empty"><p>Nessun risultato${q?' per “'+esc(query)+'”':''}.</p></div>`;return}
  let h='',cur='',n=0;
- for(const x of li){if(x.date!==cur){cur=x.date;h+=`<div class="day"><span>${esc(fmtDay(cur))}</span><span>${esc(eur(sum(li.filter(z=>z.date===cur))))}</span></div>`}
+ for(const x of li){if(x.date!==cur){cur=x.date;h+=`<div class="day" data-day="${cur}"><span>${esc(fmtDay(cur))}<em class="dsel"> · seleziona il giorno</em></span><span>${esc(eur(sum(li.filter(z=>z.date===cur))))}</span></div>`}
   const c=gc(x.cat),fresh=!seen.has(x.id);
-  h+=`<div class="row${fresh?' rv':''}" style="--d:${fresh?Math.min(n++,12)*45:0}ms" data-e="${esc(x.id)}"><div class="rdel"><button class="rdb" data-d="${esc(x.id)}" tabindex="-1">${svg('trash')}Elimina</button></div><div class="it" role="button" tabindex="0">${ico(c.i,dc(c.c))}<span><div class="t1">${esc(x.note||c.n)}</div><div class="t2">${esc(c.n)}${subName(x)?' · '+esc(subName(x)):''}</div></span><span class="v">${esc(eur(x.amount))}</span><span class="chev">${svg('right')}</span><button class="x" data-d="${esc(x.id)}" aria-label="Elimina">${svg('trash')}</button></div></div>`}
+  h+=`<div class="row${fresh?' rv':''}${selSet.has(x.id)?' sel':''}" style="--d:${fresh?Math.min(n++,12)*45:0}ms" data-e="${esc(x.id)}"><div class="rdel"><button class="rdb" data-d="${esc(x.id)}" tabindex="-1">${svg('trash')}Elimina</button></div><div class="it" role="button" tabindex="0"><span class="chk">${svg('check')}</span>${ico(c.i,dc(c.c))}<span><div class="t1">${esc(x.note||c.n)}</div><div class="t2">${esc(c.n)}${subName(x)?' · '+esc(subName(x)):''}</div></span><span class="v">${esc(eur(x.amount))}</span><span class="chev">${svg('right')}</span><button class="x" data-d="${esc(x.id)}" aria-label="Elimina">${svg('trash')}</button></div></div>`}
  if(!seen.size)h+='<div class="swipe-tip">Scorri una spesa verso sinistra per eliminarla</div>';
  $('list').innerHTML=h;
  $('list').querySelectorAll('.row.rv').forEach(el=>{seen.add(el.dataset.e);io.observe(el)});
@@ -1145,7 +1185,7 @@ function render(){
 function subRows(c,mi){const m2=mi.filter(x=>x.cat===c.id),ids=new Set((c.s||[]).map(z=>z.id));const arr=(c.s||[]).map(z=>({n:z.n,v:sum(m2.filter(x=>x.sub===z.id))}));const none=sum(m2.filter(x=>!ids.has(x.sub)));if(none>0&&arr.some(z=>z.v>0))arr.push({n:'Senza sottocategoria',v:none});return arr.filter(z=>z.v>0).sort((a,b)=>b.v-a.v)}
 const subName=x=>{const c=CM[x.cat];const z=c&&x.sub&&c.s.find(q=>q.id===x.sub);return z?z.n:''};
 function setFilter(id){filter=filter===id?null:id;render()}
-function goMonth(k){const b=$('mlab');b.classList.add('msw');setTimeout(()=>{month=k===0?curP():shiftMonth(month,k);render();b.classList.remove('msw')},140)}
+function goMonth(k){const b=$('mlab');b.classList.add('msw');setTimeout(()=>{month=k===0?curP():shiftMonth(month,k);selSet.clear();render();b.classList.remove('msw')},140)}
 
 /* ---------- Carosello 3D ---------- */
 function flow(){const ov=$('ov'),cs=ov.querySelectorAll('.sc');let best=0,bd=1e9;
@@ -1412,7 +1452,7 @@ let tt;function toast(m,u){$('tmsg').textContent=m;$('undo').hidden=!u;$('toast'
 /* ---------- Scorri per eliminare ---------- */
 let sw=null,openRow=null;
 function closeRow(r){if(!r)return;const it=r.querySelector('.it');it.style.transform='';r.classList.remove('full');setTimeout(()=>{if(openRow!==r&&!it.style.transform)r.classList.remove('swp')},350);if(openRow===r)openRow=null}
-$('list').addEventListener('pointerdown',e=>{const it=e.target.closest('.it');if(!it||e.target.closest('.x'))return;const row=it.parentNode;
+$('list').addEventListener('pointerdown',e=>{if(selMode)return;const it=e.target.closest('.it');if(!it||e.target.closest('.x'))return;const row=it.parentNode;
  if(openRow&&openRow!==row)closeRow(openRow);
  sw={row,it,x:e.clientX,y:e.clientY,base:row===openRow?-92:0,mode:null,pos:0}});
 addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
@@ -1486,18 +1526,57 @@ $('mlab').onclick=()=>{if(month!==curP())goMonth(0)};
 $('fchip').onclick=()=>setFilter(filter);
 $('q').addEventListener('input',e=>{query=e.target.value.trim();$('qx').hidden=!query;render()});
 $('qx').onclick=()=>{$('q').value='';query='';$('qx').hidden=true;render()};
-$('undo').onclick=()=>{if(lastDel){items.push(lastDel);seen.delete(lastDel.id);lastDel=null;save();render();$('toast').classList.remove('on')}};
+$('undo').onclick=()=>{if(lastDel){[].concat(lastDel).forEach(z=>{items.push(z);seen.delete(z.id)});lastDel=null;save();render();$('toast').classList.remove('on')}};
 $('leg').onclick=e=>{const ed=e.target.closest('[data-ce2]');if(ed){buzz();openEditor(ed.dataset.ce2,!!ed.dataset.sub);return}const b=e.target.closest('[data-f]');if(b)setFilter(b.dataset.f)};
 $('thm').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;buzz();ls('spese.theme',b.dataset.t);applyLook();render()};
 $('sw').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;buzz();ls('spese.accent',b.dataset.acc);applyLook();render()};
 $('sw').addEventListener('input',e=>{if(e.target.id==='accc')document.documentElement.style.setProperty('--acc',e.target.value)});
 $('sw').addEventListener('change',e=>{if(e.target.id==='accc'){ls('spese.accent',e.target.value);applyLook();render()}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='bud')openSet();if(a.dataset.a==='smp')sample()});
-$('list').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){e.stopPropagation();remove(d.dataset.d);return}
+$('list').addEventListener('click',e=>{if(selMode){selClick(e);return}const d=e.target.closest('[data-d]');if(d){e.stopPropagation();remove(d.dataset.d);return}
  const it=e.target.closest('.it');if(!it||it._sw)return;const row=it.parentNode;
  if(openRow){closeRow(openRow);return}
  const x=items.find(z=>z.id===row.dataset.e);if(x)openSheet(x)});
-$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('it')){const x=items.find(z=>z.id===e.target.parentNode.dataset.e);if(x)openSheet(x)}});
+$('list').addEventListener('keydown',e=>{if(selMode&&e.key==='Enter'&&e.target.classList.contains('it')){setRows([e.target.parentNode],!selSet.has(e.target.parentNode.dataset.e));return}if(e.key==='Enter'&&e.target.classList.contains('it')){const x=items.find(z=>z.id===e.target.parentNode.dataset.e);if(x)openSheet(x)}});
+
+/* ---------- Selezione multipla / sposta ---------- */
+let selMode=false;const selSet=new Set();
+function updBar(){const n=selSet.size;$('selbar').hidden=!selMode;$('selc').textContent=n+(n===1?' selezionata':' selezionate');$('selmv').disabled=$('seldel').disabled=!n;$('selb').textContent=selMode?'Fine':'Seleziona'}
+function exitSel(){selMode=false;selSet.clear();document.body.classList.remove('selmode');document.querySelectorAll('#list .row.sel').forEach(r=>r.classList.remove('sel'));updBar()}
+function pruneSel(li,mi){$('selb').hidden=!mi.length;if(!mi.length&&selMode)return exitSel();const ok=new Set(li.map(z=>z.id));for(const id of [...selSet])if(!ok.has(id))selSet.delete(id);updBar()}
+function enterSel(){if(openRow)closeRow(openRow);if(open)hideAll();selMode=true;document.body.classList.add('selmode');updBar()}
+$('selb').onclick=()=>{buzz();selMode?exitSel():enterSel()};
+function setRows(rows,on){rows.forEach(r=>{const id=r.dataset.e;on?selSet.add(id):selSet.delete(id);r.classList.toggle('sel',on)});updBar()}
+function selClick(e){
+ const day=e.target.closest('.day[data-day]');
+ if(day){const rows=[];let n=day.nextElementSibling;while(n&&n.classList.contains('row')){rows.push(n);n=n.nextElementSibling}setRows(rows,!rows.every(r=>selSet.has(r.dataset.e)));buzz();return}
+ const row=e.target.closest('.row');if(!row)return;
+ setRows([row],!selSet.has(row.dataset.e));buzz()}
+$('selall').onclick=()=>{const rows=[...$('list').querySelectorAll('.row')];setRows(rows,!rows.every(r=>selSet.has(r.dataset.e)));buzz()};
+$('seldel').onclick=()=>{if(!selSet.size)return;const g=items.filter(x=>selSet.has(x.id));items=items.filter(x=>!selSet.has(x.id));lastDel=g;const n=g.length;exitSel();save();render();toast(n+(n===1?' spesa eliminata':' spese eliminate'),true)};
+/* sposta */
+let MV={mode:'date',date:'',days:0};
+const MVQ=[['d0','Oggi','date',0],['d1','Ieri','date',-1],['p1','+1 giorno','shift',1],['m1','−1 giorno','shift',-1],['p7','+1 settimana','shift',7],['m7','−1 settimana','shift',-7]];
+function shiftIso(ds,n){const[y,m,d]=ds.split('-').map(Number);return iso(new Date(y,m-1,d+n))}
+function drawMv(){
+ const n=selSet.size,sel=MV.sel;
+ $('mvT').textContent='Sposta '+n+(n===1?' spesa':' spese');
+ $('mvq').innerHTML=MVQ.map(q=>`<button class="chip rp${MV.q===q[0]?' on':''}" data-q="${q[0]}">${q[1]}</button>`).join('');
+ $('mvd').value=MV.mode==='date'?MV.date:'';
+ $('mvs').textContent=MV.mode==='date'?(MV.date?'Tutte le spese andranno a: '+fmtDay(MV.date):'Scegli una data'):'Ogni spesa si sposta di '+(MV.days>0?'+':'')+MV.days+(Math.abs(MV.days)===1?' giorno':' giorni')+' dalla sua data attuale';
+ $('mvok').disabled=MV.mode==='date'&&!MV.date}
+function openMove(){if(!selSet.size)return;MV={mode:'date',date:today(),days:0,q:'d0'};drawMv();show('mvsh')}
+$('selmv').onclick=()=>{buzz();openMove()};
+$('mvq').onclick=e=>{const b=e.target.closest('[data-q]');if(!b)return;buzz();const q=MVQ.find(z=>z[0]===b.dataset.q);MV.q=q[0];
+ if(q[2]==='date'){MV.mode='date';MV.date=shiftIso(today(),q[3])}else{MV.mode='shift';MV.days=q[3]}drawMv()};
+$('mvd').addEventListener('input',e=>{MV.mode='date';MV.date=e.target.value;MV.q=null;drawMv();$('mvd').value=MV.date});
+$('mvok').onclick=()=>{
+ const ids=new Set(selSet);let n=0,out=0,last='';
+ items.forEach(x=>{if(!ids.has(x.id))return;const nd=MV.mode==='date'?MV.date:shiftIso(x.date,MV.days);if(!nd)return;x.date=nd;last=nd;n++;if(!inP(nd,month))out++});
+ if(!n)return;
+ buzz();hideAll();exitSel();save();render();
+ toast(n+(n===1?' spesa spostata':' spese spostate')+(MV.mode==='date'?' · '+fmtDay(MV.date):'')+(out?' ('+out+' in un altro periodo)':''))};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selMode&&!open)exitSel()});
 $('kp').onclick=e=>{const b=e.target.closest('[data-k]');if(b)press(b.dataset.k)};
 $('cats').onclick=e=>{if(e.target.closest('[data-newcat]')){openEditor(null);return}const b=e.target.closest('[data-c]');if(b){if(D.cat!==b.dataset.c)D.sub=null;D.cat=b.dataset.c;buzz();drawSheet()}};
 {let lp=null;$('cats').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-c]');if(!b)return;lp=setTimeout(()=>{lp='done';buzz();openEditor(b.dataset.c)},550)});
