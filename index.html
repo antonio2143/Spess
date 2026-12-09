@@ -1774,7 +1774,7 @@ async function sbSync(){
   for(let n=0;n<4&&!ok;n++){
    const r=await sbReq('/rest/v1/spese_sync?select=data,updated_at&user_id=eq.'+sbs.user.id);
    if(r.status===401){await sbRefresh(true);continue}
-   if(!r.ok)throw new Error(r.status===404?'Tabella non trovata: esegui lo script SQL':'Errore '+r.status);
+   if(!r.ok)throw new Error(r.status===404?'Tabella non trovata: esegui lo script SQL':r.status===403?'Permessi mancanti: riesegui lo script SQL (Copia lo script SQL)':'Errore '+r.status);
    const row=(await r.json())[0]||null,rd=row&&row.data&&row.data.items?row.data:null;
    const B=sbj(SBB)||{items:{},cats:null,budget:null},L=sbSnap(),m=sbMerge(L,rd,rd?B:{items:{},cats:null,budget:null});
    sbApply(m);
@@ -1808,7 +1808,7 @@ $('sbOpen').onclick=()=>{drawSb();show('syn')};
 $('sbIn').onclick=()=>sbAuth(false);$('sbUp').onclick=()=>sbAuth(true);
 $('sbNow').onclick=()=>sbSync();
 $('sbOut').onclick=()=>{sbs=null;ls(SBS,'');ls(SBB,'');drawSb();sbSt('Disconnesso: i dati restano su questo dispositivo')};
-const SBSQL="create table if not exists spese_sync(\n  user_id uuid primary key references auth.users(id) on delete cascade,\n  data jsonb not null default '{}',\n  updated_at timestamptz not null default now()\n);\nalter table spese_sync enable row level security;\ncreate policy \"own row\" on spese_sync for all to authenticated\n  using (auth.uid()=user_id) with check (auth.uid()=user_id);";
+const SBSQL="create table if not exists spese_sync(\n  user_id uuid primary key references auth.users(id) on delete cascade,\n  data jsonb not null default '{}',\n  updated_at timestamptz not null default now()\n);\nalter table spese_sync enable row level security;\ngrant usage on schema public to authenticated;\ngrant select, insert, update, delete on public.spese_sync to authenticated;\ndrop policy if exists \"own row\" on spese_sync;\ncreate policy \"own row\" on spese_sync for all to authenticated\n  using (auth.uid()=user_id) with check (auth.uid()=user_id);";
 $('sbCp').onclick=async()=>{try{await navigator.clipboard.writeText(SBSQL);toast('Script SQL copiato')}catch(e){const t=document.createElement('textarea');t.value=SBSQL;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Script SQL copiato')}catch(_){toast('Copia non riuscita')}t.remove()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbSync()});
 addEventListener('online',()=>sbSync());
