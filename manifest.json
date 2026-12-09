@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Spese",
   "short_name": "Spese",
   "start_url": "./",
@@ -8,5 +9,8 @@
   "theme_color": "#0b0d17",
   "icons": [
     { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Aggiungi spesa", "short_name": "Aggiungi", "url": "./?add=1", "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }] }
   ]
 }
