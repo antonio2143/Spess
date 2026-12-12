@@ -1760,7 +1760,16 @@ function sbMerge(L,rd,B){
   else if(l!==undefined)v=(b===undefined||l!==b)?l:undefined;
   else v=(b===undefined||r!==b)?r:undefined;
   if(v!==undefined)out.push(v)});
- return{items:out,cats:sbPick(L.cats,R.cats,B.cats),budget:sbPick(L.budget,R.budget,B.budget)}}
+ let cats=sbPick(L.cats,R.cats,B.cats),budget=sbPick(L.budget,R.budget,B.budget);
+ if(B.cats==null&&R.cats!=null&&R.cats!==L.cats){
+  /* primo collegamento di questo dispositivo: non sovrascrivere, unisci per id */
+  const lc=JSON.parse(L.cats),rc=JSON.parse(R.cats);
+  if(L.cats===cj(DEF.map(cleanCat)))cats=R.cats;
+  else{const m=new Map(rc.map(c=>[c.id,{...c,s:[...(c.s||[])]}]));
+   lc.forEach(c=>{const o=m.get(c.id);if(!o)m.set(c.id,c);else{const ids=new Set(o.s.map(z=>z.id));(c.s||[]).forEach(z=>{if(!ids.has(z.id))o.s.push(z)})}});
+   cats=cj([...m.values()])}}
+ if(B.budget==null&&R.budget!=null&&+L.budget===0)budget=R.budget;
+ return{items:out,cats,budget}}
 function sbApply(m){
  const before=JSON.stringify(sbSnap());
  items=m.items.map(z=>JSON.parse(z)).filter(valid);
