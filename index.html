@@ -1802,11 +1802,38 @@ function hide(){if(!open)return;if(curTab==='cats')setTimeout(()=>{curTab='';onS
  if(stack.length){open=stack[stack.length-1];$(open).classList.add('on')}else{open=null;$('scrim').classList.remove('on');document.body.classList.remove('sheet-open')}}
 function hideAll(){if(curTab==='cats')setTimeout(()=>{curTab='';onScroll()},50);while(stack.length)$(stack.pop()).classList.remove('on');open=null;$('scrim').classList.remove('on');document.body.classList.remove('sheet-open')}
 document.querySelectorAll('.sheet').forEach(sh=>{const h=sh.querySelector('.grab');let d=null;
- h.addEventListener('pointerdown',e=>{d={y:e.clientY,t:performance.now(),dy:0};sh.style.transition='none';h.setPointerCapture(e.pointerId)});
+ h.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;d={y:e.clientY,t:performance.now(),dy:0};sh.style.transition='none';h.setPointerCapture(e.pointerId)});
  h.addEventListener('pointermove',e=>{if(!d)return;const dy=e.clientY-d.y;d.dy=dy>0?dy:dy*.2;sh.style.transform=`translateY(${d.dy}px)`});
  const end=()=>{if(!d)return;const v=d.dy/(performance.now()-d.t);sh.style.transition='';sh.style.transform='';if(d.dy>110||(v>.5&&d.dy>30))hide();d=null};
  h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end)});
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=hide);
+/* Gesture touch: giù da qualsiasi punto del foglio (se è in cima), oppure dal bordo sinistro verso destra */
+document.querySelectorAll('.sheet').forEach(sh=>{let g=null,busy=0;const sc=$('scrim');
+ const atTop=t=>{for(let n=t;n&&n!==sh.parentNode;n=n.parentNode)if(n.scrollTop>0)return false;return true};
+ const reset=()=>{sh.style.transition='';sh.style.transform='';sc.style.transition='';sc.style.opacity=''};
+ sh.addEventListener('touchstart',e=>{if(busy)return;if(e.touches.length>1){if(g&&g.mode)reset();g=null;return}
+  const t=e.touches[0],grab=!!e.target.closest('.grab');
+  g={x:t.clientX,y:t.clientY,el:e.target,edge:t.clientX-sh.getBoundingClientRect().left<28,grab,top:grab||atTop(e.target),mode:null,d:0,lt:e.timeStamp,ld:0,v:0}},{passive:true});
+ sh.addEventListener('touchmove',e=>{if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.mode){const ax=Math.abs(dx),ay=Math.abs(dy);
+   if(g.edge&&dx>0&&ax>ay)g.mode='x';
+   else if(g.top&&dy>0&&ay>ax&&!g.el.closest('input[type=range]'))g.mode='y';
+   else{if(ax>10||ay>10)g=null;return}
+   if(e.cancelable)e.preventDefault();if(Math.max(ax,ay)<8){g.mode=null;return}
+   sh.style.transition='none';sc.style.transition='none';$('cats').dispatchEvent(new PointerEvent('pointercancel'))}
+  if(e.cancelable)e.preventDefault();
+  const d=g.mode==='x'?dx:dy,dt=e.timeStamp-g.lt;if(dt>0)g.v=(d-g.ld)/dt;g.lt=e.timeStamp;g.ld=d;g.d=Math.max(0,d);
+  sh.style.transform=g.mode==='x'?`translateX(${g.d}px)`:`translateY(${g.d}px)`;
+  sc.style.opacity=String(1-Math.min(g.d/(g.mode==='x'?sh.offsetWidth:sh.offsetHeight),1))},{passive:false});
+ const end=e=>{if(!g)return;const s=g;g=null;if(!s.mode)return;
+  const size=s.mode==='x'?sh.offsetWidth:sh.offsetHeight,flick=e.timeStamp-s.lt<90&&s.v>.5&&s.d>30;
+  const ok=e.type==='touchend'&&(flick||(s.d>Math.min(size*.3,140)&&s.v>-.2));
+  if(!ok){reset();return}
+  if(e.cancelable)e.preventDefault();buzz();
+  if(s.mode==='y'){reset();hide();return}
+  busy=1;sh.style.transition='transform .22s ease-out';sc.style.transition='opacity .22s';sh.style.transform='translateX(110%)';if(stack.length<2)sc.style.opacity='0';
+  setTimeout(()=>{sh.style.transition='none';if(open===sh.id)hide();sh.style.transform='';void sh.offsetHeight;reset();busy=0},230)};
+ sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end)});
 function openSheet(it){
  D=it?{...it,ref:it.amount<0,amt:String(Math.abs(it.amount)).replace('.',',')}:{id:null,ref:false,amt:'',cat:CM[ls('spese.lastcat')]?ls('spese.lastcat'):cats[0].id,note:'',date:month===curP()?today():iso(pStart(month))};
  $('note').value=D.note||'';$('date').value=D.date;$('del').hidden=!it;$('ok').textContent=it?'Salva':'Aggiungi';
