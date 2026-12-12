@@ -1000,6 +1000,28 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 .yc{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:7px 2px;font-size:14px}.yc .tr{grid-column:1/-1;margin-top:0}
 .qkp{margin:4px 4px 12px;color:var(--mute);font-size:14px;min-height:20px}.qkp b{color:var(--ink)}
 .yn{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}.yn b{font-size:18px}.yn button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:18px}
+/* ===== RIFINITURE ESTETICHE ===== */
+.btn:active,.chip:active,.ib:active,.kp button:active{scale:.95}
+.spk{width:44px;height:20px;flex:none;align-self:center;overflow:visible}
+.spk path{fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.spk circle{fill:var(--c)}
+.li:has(.spk){grid-template-columns:38px minmax(0,1fr) auto auto;gap:10px}
+.row.swp::before{content:'Modifica';position:absolute;left:16px;top:50%;translate:0 -50%;color:var(--acc-ink);font-weight:600;font-size:14px}
+.empty{padding:36px 12px}.empty .ic{width:84px;height:84px;border-radius:26px;font-size:42px;margin-bottom:6px;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.ptr{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50% -70px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;z-index:30;background:var(--glass);border:1px solid var(--line);color:var(--acc-ink);font-size:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:none;opacity:0;transition:opacity .2s}
+.ptr.on{opacity:1}.ptr.go i{animation:spn .8s linear infinite}.ptr i{font-style:normal;display:block}
+@keyframes spn{to{rotate:360deg}}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.snow i{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);left:var(--x);animation:snw var(--t) linear var(--dl) infinite}
+@keyframes snw{to{transform:translate(var(--dx),108vh)}}
+.confe{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confe i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;background:var(--c);left:var(--x);animation:cfl var(--t) cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cfl{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+.ytip{min-height:18px;text-align:center;font-size:13px;color:var(--mute);margin:-2px 0 8px;font-variant-numeric:tabular-nums}
+.ybars{position:relative}.ybl{position:absolute;left:0;right:0;border-top:1.5px dashed #ff9f0a;pointer-events:none}
+.ybars div{cursor:pointer}
+@media (prefers-reduced-motion:reduce){.snow,.confe{display:none}.empty .ic{animation:none}}
 /* ===== DESKTOP ===== */
 @media(min-width:900px){
  .bar{padding-left:0;padding-right:0}
@@ -1087,6 +1109,8 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
   </div>
 </div>
 
+<label id="hapl" style="position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<div class="ptr" id="ptr"><i>↻</i></div>
 <div class="sheet set" id="inc" role="dialog" aria-label="Entrate">
   <div class="grab" aria-hidden="true"></div>
   <div class="shd"><h3>Entrate</h3><button class="ib" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
@@ -1187,6 +1211,12 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
     <div class="seg" id="thm"><button data-t="auto">Automatico</button><button data-t="light">Chiaro</button><button data-t="dark">Scuro</button></div></div>
   <div class="sec"><label>Colore principale</label><div class="sw" id="sw"></div></div>
   <div class="sec"><label>Sincronizzazione</label><button class="btn g rp" id="sbOpen" style="width:100%">Sincronizza PC e iPhone…</button><p class="sdh" id="sbMini"></p></div>
+  <div class="sec"><label>Effetti e interfaccia</label>
+    <div class="sbb">
+      <button class="btn g rp" id="fxHap"></button>
+      <button class="btn g rp" id="fxSea"></button>
+    </div>
+  </div>
   <div class="sec"><label>Conti e analisi</label>
     <div class="sbb">
       <button class="btn g rp" id="incOpen">Entrate e saldo</button>
@@ -1353,7 +1383,7 @@ const sg=x=>x.amount<0?'+'+eur(-x.amount):eur(x.amount);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const shiftMonth=(m,k)=>{const[y,mo]=m.split('-').map(Number);return ym(new Date(y,mo-1+k,1))};
 const valid=x=>x&&typeof x.amount==='number'&&x.amount!==0&&isFinite(x.amount)&&/^\d{4}-\d{2}-\d{2}$/.test(x.date);
-const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}};
+const buzz=()=>{if(ls('spese.hap')==='0')return;try{if(navigator.vibrate)navigator.vibrate(8);else{const l=document.getElementById('hapl');l&&l.click()}}catch(e){}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 let items=[];try{items=(JSON.parse(ls('spese.v1'))||[]).filter(valid)}catch(e){}
@@ -1515,7 +1545,7 @@ function render(){
   const bi=$('meter').querySelector('i');requestAnimationFrame(()=>requestAnimationFrame(()=>bi.style.width=bi.dataset.w+'%'))}
  else $('meter').innerHTML='<button class="chip" data-a="bud">Imposta un budget mensile</button>';
  const by=cats.map(c=>({...c,c:dc(c.c),v:sum(mi.filter(x=>x.cat===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
- $('leg').innerHTML=by.map((c,i)=>`<button class="li rp${filter===c.id?' on':''}" data-f="${c.id}" style="--c:${c.c};--d:${200+i*70}ms">${ico(c.i,dc(c.c))}<span><span class="nm">${esc(c.n)}<span>${(c.v/tot*100).toFixed(0)}%</span></span><span class="tr"><i style="width:${c.v/by[0].v*100}%"></i></span>${cbLine(c)}</span><span class="v">${esc(eur(c.v))}</span></button>`+(filter===c.id?subRows(c,mi).map(z=>`<div class="lsub" style="--c:${c.c}"><span class="dot"></span><span>${esc(z.n)}</span><span class="tr"><i style="width:${z.v/c.v*100}%"></i></span><span class="v">${esc(eur(z.v))}</span></div>`).join('')+`<div class="ledit"><button class="chip rp" data-ce2="${esc(c.id)}">${svg('pen')}Modifica ${esc(c.n)}</button><button class="chip rp" data-ce2="${esc(c.id)}" data-sub="1">${svg('plus')}Sottocategoria</button></div>`:'')).join('');
+ $('leg').innerHTML=by.map((c,i)=>`<button class="li rp${filter===c.id?' on':''}" data-f="${c.id}" style="--c:${c.c};--d:${200+i*70}ms">${ico(c.i,dc(c.c))}<span><span class="nm">${esc(c.n)}<span>${(c.v/tot*100).toFixed(0)}%</span></span><span class="tr"><i style="width:${c.v/by[0].v*100}%"></i></span>${cbLine(c)}</span>${spark(c)}<span class="v">${esc(eur(c.v))}</span></button>`+(filter===c.id?subRows(c,mi).map(z=>`<div class="lsub" style="--c:${c.c}"><span class="dot"></span><span>${esc(z.n)}</span><span class="tr"><i style="width:${z.v/c.v*100}%"></i></span><span class="v">${esc(eur(z.v))}</span></div>`).join('')+`<div class="ledit"><button class="chip rp" data-ce2="${esc(c.id)}">${svg('pen')}Modifica ${esc(c.n)}</button><button class="chip rp" data-ce2="${esc(c.id)}" data-sub="1">${svg('plus')}Sottocategoria</button></div>`:'')).join('');
  drawCtype();
  const is3d=(chart==='donut'||chart==='cols')&&!!window.THREE;
  $('pie').hidden=!is3d;$('c2d').hidden=is3d;pie.pause(!is3d);
@@ -1538,7 +1568,7 @@ function render(){
  const qf=q?qNum(q):null,all=!!q&&qAll;$('qall').classList.toggle('on',all);
  const li=(all?items:mi).filter(x=>(!filter||x.cat===filter)&&(!q||(qf?qf(x):((x.note||'').toLowerCase().includes(q)||gc(x.cat).n.toLowerCase().includes(q)||subName(x).toLowerCase().includes(q)||String(x.amount).replace('.',',').includes(q))))).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
  pruneSel(li,mi);
- if(!mi.length&&!all){$('list').innerHTML=`<div class="empty">${ico('wallet','#8e8e93')}<p>Nessuna spesa ${SD===1?'a '+MESI[m-1]:'in questo periodo'}.<br>Tocca + per aggiungerne una.</p>${items.length?'':'<button class="btn g rp" data-a="smp">Prova con dati di esempio</button>'}</div>`;return}
+ if(!mi.length&&!all){$('list').innerHTML=`<div class="empty">${ico('wallet','#8e8e93')}<p>Nessuna spesa ${SD===1?'a '+MESI[m-1]:'in questo periodo'}.<br>Tocca + per aggiungerne una.</p>${items.length?'<button class="btn rp" data-a="addn">Aggiungi spesa</button>':'<button class="btn g rp" data-a="smp">Prova con dati di esempio</button>'}</div>`;return}
  if(!li.length){$('list').innerHTML=`<div class="empty"><p>Nessun risultato${q?' per “'+esc(query)+'”':''}.</p></div>`;return}
  let h='',cur='',n=0;
  for(const x of li){if(x.date!==cur){cur=x.date;h+=`<div class="day" data-day="${cur}"><span>${esc(fmtDay(cur))}<em class="dsel"> · seleziona il giorno</em></span><span>${esc(eur(sum(li.filter(z=>z.date===cur))))}</span></div>`}
@@ -1825,11 +1855,12 @@ $('list').addEventListener('pointerdown',e=>{if(selMode)return;const it=e.target
  sw={row,it,x:e.clientX,y:e.clientY,base:row===openRow?-92:0,mode:null,pos:0}});
 addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
  if(!sw.mode){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2){sw.mode='h';sw.it.style.transition='none';sw.row.classList.add('swp')}else if(Math.abs(dy)>8)sw.mode='v'}
- if(sw.mode==='h'){let x=sw.base+dx;if(x>0)x*=.2;sw.pos=x;sw.it.style.transform=`translateX(${x}px)`;
+ if(sw.mode==='h'){let x=sw.base+dx;if(x>0)x=Math.min(x*.55,86);sw.pos=x;sw.it.style.transform=`translateX(${x}px)`;
   const full=x<-sw.it.offsetWidth*.55;if(full!==sw.row.classList.contains('full')){sw.row.classList.toggle('full',full);buzz()}}});
 const swEnd=()=>{if(!sw)return;const s=sw;sw=null;if(s.mode!=='h')return;
  s.it.style.transition='';s.it._sw=1;setTimeout(()=>s.it._sw=0,60);const w=s.it.offsetWidth;
- if(s.pos<-w*.55){s.it.style.transform=`translateX(${-w}px)`;openRow=null;remove(s.row.dataset.e,true)}
+ if(s.pos>56){s.it.style.transform='';const x=items.find(z=>z.id===s.row.dataset.e);closeRow(s.row);buzz();if(x)setTimeout(()=>openSheet(x),120)}
+ else if(s.pos<-w*.55){s.it.style.transform=`translateX(${-w}px)`;openRow=null;remove(s.row.dataset.e,true)}
  else if(s.pos<-46){s.it.style.transform='translateX(-92px)';openRow=s.row}
  else closeRow(s.row)};
 addEventListener('pointerup',swEnd);addEventListener('pointercancel',swEnd);
@@ -1978,7 +2009,7 @@ function drawGoals(){$('goall').innerHTML=GOALS.length?GOALS.map(g=>{const sv=gS
   <div class="gf"><input inputmode="decimal" placeholder="Importo" data-gi="${esc(g.id)}" autocomplete="off"><button class="btn rp" data-gv="${esc(g.id)}">Versa</button><button class="btn g rp" data-gx="${esc(g.id)}" aria-label="Elimina obiettivo">${svg('trash')}</button></div></div>`}).join(''):'<p class="sdh">Nessun obiettivo ancora.</p>'}
 $('goalOpen').onclick=()=>{drawGoals();show('goal')};
 $('goall').onclick=e=>{const v=e.target.closest('[data-gv]'),x=e.target.closest('[data-gx]');
- if(v){const g=GOALS.find(z=>z.id===v.dataset.gv),i=$('goall').querySelector('[data-gi="'+CSS.escape(v.dataset.gv)+'"]'),a=num(i.value);if(!g)return;if(!(a>0)){bad(i);return}g.dep.push({id:uid(),d:today(),a});saveExtra();drawGoals();toast('Versati '+eur(a)+' in '+g.n)}
+ if(v){const g=GOALS.find(z=>z.id===v.dataset.gv),i=$('goall').querySelector('[data-gi="'+CSS.escape(v.dataset.gv)+'"]'),a=num(i.value);if(!g)return;if(!(a>0)){bad(i);return}g.dep.push({id:uid(),d:today(),a});const was=gSaved(g)-a<g.target;saveExtra();drawGoals();toast('Versati '+eur(a)+' in '+g.n);if(was&&gSaved(g)>=g.target)setTimeout(confetti,250)}
  if(x){const b=x;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.style.color='#ff453a';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.style.color=''}},3000);toast('Tocca ancora per eliminare');return}
   GOALS=GOALS.filter(z=>z.id!==b.dataset.gx);saveExtra();drawGoals();toast('Obiettivo eliminato')}};
 $('gadd').onclick=()=>{const n=$('gname').value.trim(),t=num($('gtar').value);if(!n){bad($('gname'));return}if(!(t>0)){bad($('gtar'));return}
@@ -2036,6 +2067,33 @@ $('qka').onclick=qkAdd;$('qkt').addEventListener('keydown',e=>{if(e.key==='Enter
 /* scorciatoie */
 {const u=new URLSearchParams(location.search);setTimeout(()=>{if(u.get('quick'))$('qkOpen').click()},900)}
 
+/* ---------- Rifiniture estetiche ---------- */
+const onOff=(k,def)=>{const v=ls(k);return v==null?def:v==='1'};
+const spark=c=>{const v=[];for(let i=5;i>=0;i--){const m=shiftMonth(month,-i);v.push(items.filter(x=>x.cat===c.id&&inP(x.date,m)).reduce((a,x)=>a+x.amount,0))}
+ const mx=Math.max(...v);if(!(mx>0)||v.filter(a=>a>0).length<2)return'';
+ const pts=v.map((a,i)=>[i*8.8,18-a/mx*16]);return`<svg class="spk" viewBox="0 0 44 20" style="--c:${dc(c.c)}" aria-hidden="true"><path d="M${pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L')}"/><circle cx="${pts[5][0]}" cy="${pts[5][1].toFixed(1)}" r="2.3"/></svg>`};
+function confetti(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const d=document.createElement('div');d.className='confe';const cl=['#ff453a','#ff9f0a','#ffd60a','#30d158','#0a84ff','#bf5af2','#ff375f'];
+ for(let i=0;i<46;i++){const e=document.createElement('i');e.style.cssText=`--c:${cl[i%7]};--x:${Math.random()*100}%;--t:${(1.6+Math.random()*1.4).toFixed(2)}s;--dx:${(Math.random()*160-80).toFixed(0)}px;--r:${(Math.random()*720-360).toFixed(0)}deg;animation-delay:${(Math.random()*.35).toFixed(2)}s`;d.appendChild(e)}
+ document.body.appendChild(d);buzz();setTimeout(()=>d.remove(),3600)}
+const FXS=[['fxHap','spese.hap','Vibrazione',true],['fxSea','spese.sea','Tema stagionale',true]];
+function drawFx(){FXS.forEach(([id,k,n,d])=>{const b=$(id);const on=onOff(k,d);b.textContent=n+': '+(on?'sì':'no');b.style.opacity=on?'1':'.6'});
+ seasonDraw()}
+FXS.forEach(([id,k,n,d])=>{$(id).onclick=()=>{ls(k,onOff(k,d)?'0':'1');buzz();drawFx()}});
+function seasonDraw(){let sn=document.querySelector('.snow');const m=new Date().getMonth(),dd=new Date().getDate(),xm=(m===11&&dd>=1)||(m===0&&dd<=6);const on=xm&&onOff('spese.sea',true);
+ if(!on){if(sn)sn.remove();return}if(sn)return;sn=document.createElement('div');sn.className='snow';sn.setAttribute('aria-hidden','true');
+ sn.innerHTML=Array.from({length:22},(_,i)=>`<i style="--s:${(3+Math.random()*4).toFixed(1)}px;--o:${(.25+Math.random()*.4).toFixed(2)};--x:${(i*4.6+Math.random()*4).toFixed(1)}%;--t:${(9+Math.random()*9).toFixed(1)}s;--dl:-${(Math.random()*14).toFixed(1)}s;--dx:${(Math.random()*60-30).toFixed(0)}px"></i>`).join('');document.body.appendChild(sn)}
+{const h=$('hero');let s0=null;h.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,#ov,.ctype,a'))return;s0={x:e.clientX,y:e.clientY}});
+ addEventListener('pointerup',e=>{if(!s0)return;const dx=e.clientX-s0.x,dy=e.clientY-s0.y;s0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){buzz();goMonth(dx<0?1:-1)}})}
+{let y0=null,pull=0;const pt=$('ptr');
+ addEventListener('touchstart',e=>{y0=(scrollY<=0&&!document.body.classList.contains('sheet-open')&&e.touches.length===1)?e.touches[0].clientY:null},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;pull=e.touches[0].clientY-y0;if(pull>0&&scrollY<=0){pt.classList.add('on');pt.style.translate='-50% '+Math.min(pull*.5,60)+'px';pt.firstChild.style.rotate=pull*2+'deg'}else pt.classList.remove('on')},{passive:true});
+ addEventListener('touchend',async()=>{if(y0==null)return;const ok=pull>110;y0=null;pull=0;if(!ok){pt.classList.remove('on');pt.style.translate='';return}
+  buzz();pt.classList.add('go');pt.style.translate='-50% 40px';try{if(ls('spese.sbsess'))await sbSync();render();toast('Aggiornato')}catch(e){}pt.classList.remove('go','on');pt.style.translate=''})}
+{const d0=drawYear;drawYear=function(){d0();const yb=$('ybars');const ys=String(YR),mm=Array(12).fill(0);items.forEach(x=>{if(x.date.slice(0,4)===ys)mm[+x.date.slice(5,7)-1]+=x.amount});const mx=Math.max(...mm,1);
+  if(budget>0&&budget<=mx*1.6){const l=document.createElement('span');l.className='ybl';l.style.bottom=(18+Math.min(budget/mx*100,100)*.86)+'%';l.title='Budget '+eur(budget);yb.appendChild(l)}
+  if(!$('ytip')){const t=document.createElement('div');t.id='ytip';t.className='ytip';yb.after(t)}$('ytip').textContent=budget>0?'Tocca una barra · linea tratteggiata = budget':'Tocca una barra per il totale del mese'}}
+$('ybars').addEventListener('click',e=>{const d=e.target.closest('#ybars>div');if(!d||!d.title)return;buzz();$('ytip').textContent=d.title});
+drawFx();
 /* ---------- Sincronizzazione Supabase ---------- */
 const SBK='spese.sb',SBS='spese.sbsess',SBB='spese.sbbase';
 const sbj=k=>{try{return JSON.parse(ls(k))}catch(e){return null}};
@@ -2166,7 +2224,7 @@ $('thm').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;buzz();ls
 $('sw').onclick=e=>{const b=e.target.closest('[data-acc]');if(!b)return;buzz();ls('spese.accent',b.dataset.acc);applyLook();render()};
 $('sw').addEventListener('input',e=>{if(e.target.id==='accc')document.documentElement.style.setProperty('--acc',e.target.value)});
 $('sw').addEventListener('change',e=>{if(e.target.id==='accc'){ls('spese.accent',e.target.value);applyLook();render()}});
-document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='bud')openSet();if(a.dataset.a==='smp')sample()});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='bud')openSet();if(a.dataset.a==='smp')sample();if(a.dataset.a==='addn')$('fab').click()});
 $('list').addEventListener('click',e=>{if(selMode){selClick(e);return}const d=e.target.closest('[data-d]');if(d){e.stopPropagation();remove(d.dataset.d);return}
  const it=e.target.closest('.it');if(!it||it._sw)return;const row=it.parentNode;
  if(openRow){closeRow(openRow);return}
