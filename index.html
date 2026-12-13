@@ -2183,6 +2183,9 @@ async function sbSync(){
    if(!r.ok)throw new Error(r.status===404?'Tabella non trovata: esegui lo script SQL':r.status===403?'Permessi mancanti: riesegui lo script SQL (Copia lo script SQL)':'Errore '+r.status);
    const row=(await r.json())[0]||null,rd=row&&row.data&&row.data.items?row.data:null;
    const B=sbj(SBB)||{items:{},cats:null,budget:null},L=sbSnap(),m=sbMerge(L,rd,rd?B:{items:{},cats:null,budget:null});
+   /* protezione: se il cloud vorrebbe cancellare molte spese insieme, le tengo e le ricarico online */
+   const kept=new Set(m.items.map(z=>String(JSON.parse(z).id))),mine=Object.keys(L.items),lost=mine.filter(id=>!kept.has(id));
+   if(lost.length>=3&&lost.length>mine.length/2){bakNow('prima della sincronizzazione');m.items.push(...lost.map(id=>L.items[id]));toast('Protette '+lost.length+' spese che stavano per sparire')}
    sbApply(m);
    const S=sbSnap(),RR=sbRem(rd),same=!!rd&&cj(S)===cj(RR);
    if(same){ls(SBB,JSON.stringify(S));ok=true;break}
@@ -2217,6 +2220,8 @@ $('sbOut').onclick=()=>{sbs=null;ls(SBS,'');ls(SBB,'');drawSb();sbSt('Disconness
 const SBSQL="create table if not exists spese_sync(\n  user_id uuid primary key references auth.users(id) on delete cascade,\n  data jsonb not null default '{}',\n  updated_at timestamptz not null default now()\n);\nalter table spese_sync enable row level security;\ngrant usage on schema public to authenticated;\ngrant select, insert, update, delete on public.spese_sync to authenticated;\ndrop policy if exists \"own row\" on spese_sync;\ncreate policy \"own row\" on spese_sync for all to authenticated\n  using (auth.uid()=user_id) with check (auth.uid()=user_id);";
 $('sbCp').onclick=async()=>{try{await navigator.clipboard.writeText(SBSQL);toast('Script SQL copiato')}catch(e){const t=document.createElement('textarea');t.value=SBSQL;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Script SQL copiato')}catch(_){toast('Copia non riuscita')}t.remove()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sbSync()});
+/* due schede aperte: ognuna rilegge le spese salvate dall'altra, così non le scambia per cancellate */
+addEventListener('storage',e=>{if(e.key!=='spese.v1'||!e.newValue)return;try{items=JSON.parse(e.newValue).filter(valid);render()}catch(_){}});
 addEventListener('online',()=>sbSync());
 setInterval(()=>{if(!document.hidden)sbSync()},60000);
 setTimeout(sbSync,900);
