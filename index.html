@@ -1354,6 +1354,11 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 }
 @keyframes shin{from{opacity:0;translate:0 14px}}
 @media (hover:hover){.it:hover{filter:brightness(1.07)}.sc:hover{translate:0 -3px}}
+/* pannelli leggeri: niente sfocature dal vivo, che fanno scattare il trascinamento */
+.sheet,.sheet *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not([data-skin=pixel]) .sheet{background:linear-gradient(180deg,var(--s1),var(--s2)),var(--bg)}
+.sheet.on{will-change:transform}
+@media (pointer:coarse){body.sheet-open .wrap,body.sheet-open .lt{scale:none}.wrap,.lt{transition:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1420,6 +1425,7 @@ $('today').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',day
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -6% 0px'});
 document.querySelectorAll('.c3').forEach(el=>io.observe(el));
 const seen=new Set();
+var calmUntil=0;
 
 /* ---------- Ciambella 3D ---------- */
 const pie=(()=>{
@@ -1478,7 +1484,7 @@ const pie=(()=>{
  addEventListener('pointercancel',()=>{drag=null});
  let paused=false,inView=true,fc=0;
  new IntersectionObserver(es=>inView=es[es.length-1].isIntersecting).observe(box);
- (function loop(t){requestAnimationFrame(loop);if(paused||!inView||(document.body.classList.contains('sheet-open')&&++fc%8))return;
+ (function loop(t){requestAnimationFrame(loop);if(paused||!inView||Date.now()<calmUntil||(document.body.classList.contains('sheet-open')&&++fc%8))return;
   if(grow<1)grow=Math.min(1,grow+.035);const e=grow<1?1+2.2*Math.pow(grow-1,3)+1.2*Math.pow(grow-1,2):1;
   if(!drag){g.rotation.y+=(reduce?0:.0028)+vel;vel*=.93}
   if(Math.abs(elevT-elev)>.001){elev+=(elevT-elev)*.12;place()}
@@ -1706,7 +1712,7 @@ var card3d=(()=>{try{if(!window.THREE)return null;
  }catch(e){return null}})();
 const MC={x:0,y:0,tx:0,ty:0,f:0,tf:0,sc:0,drag:null,moved:0,asked:false};
 let mcIn=true,mcF=0;new IntersectionObserver(es=>mcIn=es[es.length-1].isIntersecting).observe($('mcw'));
-(function mcLoop(t){requestAnimationFrame(mcLoop);if(skin!=='metal'||!mcIn||(document.body.classList.contains('sheet-open')&&++mcF%8))return;const c=$('mcard');
+(function mcLoop(t){requestAnimationFrame(mcLoop);if(skin!=='metal'||!mcIn||Date.now()<calmUntil||(document.body.classList.contains('sheet-open')&&++mcF%8))return;const c=$('mcard');
  const ix=reduce?0:Math.sin((t||0)/2600)*2.5,iy=reduce?0:Math.cos((t||0)/3200)*4;
  MC.x+=(MC.tx+ix+MC.sc-MC.x)*.1;MC.y+=(MC.ty+iy-MC.y)*.1;MC.f+=(MC.tf-MC.f)*.11;
  c.style.transform=`rotateX(${MC.x.toFixed(2)}deg) rotateY(${(MC.y+MC.f).toFixed(2)}deg)`;
@@ -1815,9 +1821,9 @@ $('tabbar').addEventListener('transitionend',()=>setTab(curTab,true));
 /* ---------- Fogli ---------- */
 let open=null;const stack=[];
 function show(id){if(open)$(open).classList.remove('on');stack.push(id);open=id;document.body.classList.add('sheet-open');$('scrim').classList.add('on');$(id).classList.add('on')}
-function hide(){if(!open)return;if(curTab==='cats')setTimeout(()=>{curTab='';onScroll()},50);$(stack.pop()).classList.remove('on');document.activeElement&&document.activeElement.blur();
+function hide(){if(!open)return;calmUntil=Date.now()+550;if(curTab==='cats')setTimeout(()=>{curTab='';onScroll()},50);$(stack.pop()).classList.remove('on');document.activeElement&&document.activeElement.blur();
  if(stack.length){open=stack[stack.length-1];$(open).classList.add('on')}else{open=null;$('scrim').classList.remove('on');document.body.classList.remove('sheet-open')}}
-function hideAll(){if(curTab==='cats')setTimeout(()=>{curTab='';onScroll()},50);while(stack.length)$(stack.pop()).classList.remove('on');open=null;$('scrim').classList.remove('on');document.body.classList.remove('sheet-open')}
+function hideAll(){calmUntil=Date.now()+550;if(curTab==='cats')setTimeout(()=>{curTab='';onScroll()},50);while(stack.length)$(stack.pop()).classList.remove('on');open=null;$('scrim').classList.remove('on');document.body.classList.remove('sheet-open')}
 document.querySelectorAll('.sheet').forEach(sh=>{const h=sh.querySelector('.grab');let d=null;
  h.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;d={y:e.clientY,t:performance.now(),dy:0};sh.style.transition='none';h.setPointerCapture(e.pointerId)});
  h.addEventListener('pointermove',e=>{if(!d)return;const dy=e.clientY-d.y;d.dy=dy>0?dy:dy*.2;sh.style.transform=`translateY(${d.dy}px)`});
@@ -1837,11 +1843,11 @@ document.querySelectorAll('.sheet').forEach(sh=>{let g=null,busy=0;const sc=$('s
    else if(g.top&&dy>0&&ay>ax&&!g.el.closest('input[type=range]'))g.mode='y';
    else{if(ax>10||ay>10)g=null;return}
    if(e.cancelable)e.preventDefault();if(Math.max(ax,ay)<8){g.mode=null;return}
-   sh.style.transition='none';sc.style.transition='none';$('cats').dispatchEvent(new PointerEvent('pointercancel'))}
+   g.size=g.mode==='x'?sh.offsetWidth:sh.offsetHeight;sh.style.transition='none';sc.style.transition='none';$('cats').dispatchEvent(new PointerEvent('pointercancel'))}
   if(e.cancelable)e.preventDefault();
   const d=g.mode==='x'?dx:dy,dt=e.timeStamp-g.lt;if(dt>0)g.v=(d-g.ld)/dt;g.lt=e.timeStamp;g.ld=d;g.d=Math.max(0,d);
   sh.style.transform=g.mode==='x'?`translateX(${g.d}px)`:`translateY(${g.d}px)`;
-  sc.style.opacity=String(1-Math.min(g.d/(g.mode==='x'?sh.offsetWidth:sh.offsetHeight),1))},{passive:false});
+  sc.style.opacity=String(1-Math.min(g.d/g.size,1))},{passive:false});
  const end=e=>{if(!g)return;const s=g;g=null;if(!s.mode)return;
   const size=s.mode==='x'?sh.offsetWidth:sh.offsetHeight,flick=e.timeStamp-s.lt<90&&s.v>.5&&s.d>30;
   const ok=e.type==='touchend'&&(flick||(s.d>Math.min(size*.3,140)&&s.v>-.2));
