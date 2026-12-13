@@ -168,7 +168,8 @@ input:focus,button:focus-visible,.it:focus-visible{outline:2px solid var(--acc);
 
 <style>
 .wrap{overflow-x:clip;max-width:1040px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right));transition:scale .45s var(--ease),filter .45s;transform-origin:50% 0}
-body.sheet-open .wrap,body.sheet-open .lt{scale:.94;filter:brightness(.7)}
+body.sheet-open .wrap,body.sheet-open .lt{scale:.94}
+body.sheet-open .orbs i{animation-play-state:paused}
 .grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 .col{display:grid;gap:18px;align-content:start}
 @media(min-width:860px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}}
@@ -1341,6 +1342,18 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 @keyframes shine{0%,55%{--shx:130%}100%{--shx:-30%}}
 @keyframes bar{0%,60%{translate:-100% 0}100%{translate:100% 0}}
 @keyframes rise{from{opacity:0;translate:0 14px;filter:blur(6px)}}
+/* rifiniture */
+#hero{touch-action:pan-y}
+.tbp{touch-action:none}
+#amt{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.toast{touch-action:none}
+@media (prefers-reduced-motion:no-preference){
+ :where(.sheet.on)>:where(:not(.grab)){animation:shin .45s cubic-bezier(.2,.8,.2,1) backwards}
+ :where(.sheet.on)>:where(:nth-child(n+4)){animation-delay:.05s}
+ :where(.sheet.on)>:where(:nth-child(n+6)){animation-delay:.09s}
+}
+@keyframes shin{from{opacity:0;translate:0 14px}}
+@media (hover:hover){.it:hover{filter:brightness(1.07)}.sc:hover{translate:0 -3px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -1463,8 +1476,9 @@ const pie=(()=>{
   pt.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(pt,cam);
   const hit=ray.intersectObjects(meshes)[0];if(hit&&hit.object.userData.cat){buzz();onPick(hit.object.userData.cat)}}});
  addEventListener('pointercancel',()=>{drag=null});
- let paused=false;
- (function loop(t){requestAnimationFrame(loop);if(paused)return;
+ let paused=false,inView=true,fc=0;
+ new IntersectionObserver(es=>inView=es[es.length-1].isIntersecting).observe(box);
+ (function loop(t){requestAnimationFrame(loop);if(paused||!inView||(document.body.classList.contains('sheet-open')&&++fc%8))return;
   if(grow<1)grow=Math.min(1,grow+.035);const e=grow<1?1+2.2*Math.pow(grow-1,3)+1.2*Math.pow(grow-1,2):1;
   if(!drag){g.rotation.y+=(reduce?0:.0028)+vel;vel*=.93}
   if(Math.abs(elevT-elev)>.001){elev+=(elevT-elev)*.12;place()}
@@ -1581,7 +1595,9 @@ function render(){
 function subRows(c,mi){const m2=mi.filter(x=>x.cat===c.id),ids=new Set((c.s||[]).map(z=>z.id));const arr=(c.s||[]).map(z=>({n:z.n,v:sum(m2.filter(x=>x.sub===z.id))}));const none=sum(m2.filter(x=>!ids.has(x.sub)));if(none>0&&arr.some(z=>z.v>0))arr.push({n:'Senza sottocategoria',v:none});return arr.filter(z=>z.v>0).sort((a,b)=>b.v-a.v)}
 const subName=x=>{const c=CM[x.cat];const z=c&&x.sub&&c.s.find(q=>q.id===x.sub);return z?z.n:''};
 function setFilter(id){filter=filter===id?null:id;render()}
-function goMonth(k){const b=$('mlab');b.classList.add('msw');setTimeout(()=>{month=k===0?curP():shiftMonth(month,k);selSet.clear();render();b.classList.remove('msw')},140)}
+const MSL=['tlab','tot','delta','meter','days','list'];
+function goMonth(k){const b=$('mlab'),dir=k>0||(k===0&&month<curP())?1:-1;b.classList.add('msw');setTimeout(()=>{month=k===0?curP():shiftMonth(month,k);selSet.clear();render();b.classList.remove('msw');
+ if(!reduce)MSL.forEach((id,i)=>$(id).animate([{translate:dir*36+'px 0',opacity:0},{translate:'0 0',opacity:1}],{duration:380,delay:i*25,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))},140)}
 
 /* ---------- Carosello 3D ---------- */
 function flow(){const ov=$('ov'),cs=ov.querySelectorAll('.sc');let best=0,bd=1e9;
@@ -1689,7 +1705,8 @@ var card3d=(()=>{try{if(!window.THREE)return null;
    g.rotation.x=-MC.x*Math.PI/180;g.rotation.y=(MC.y+MC.f)*Math.PI/180;g.position.y=reduce?0:Math.sin(performance.now()/1500)*.03;rd.render(sc,cam)}};
  }catch(e){return null}})();
 const MC={x:0,y:0,tx:0,ty:0,f:0,tf:0,sc:0,drag:null,moved:0,asked:false};
-(function mcLoop(t){requestAnimationFrame(mcLoop);if(skin!=='metal')return;const c=$('mcard');
+let mcIn=true,mcF=0;new IntersectionObserver(es=>mcIn=es[es.length-1].isIntersecting).observe($('mcw'));
+(function mcLoop(t){requestAnimationFrame(mcLoop);if(skin!=='metal'||!mcIn||(document.body.classList.contains('sheet-open')&&++mcF%8))return;const c=$('mcard');
  const ix=reduce?0:Math.sin((t||0)/2600)*2.5,iy=reduce?0:Math.cos((t||0)/3200)*4;
  MC.x+=(MC.tx+ix+MC.sc-MC.x)*.1;MC.y+=(MC.ty+iy-MC.y)*.1;MC.f+=(MC.tf-MC.f)*.11;
  c.style.transform=`rotateX(${MC.x.toFixed(2)}deg) rotateY(${(MC.y+MC.f).toFixed(2)}deg)`;
@@ -2109,8 +2126,28 @@ FXS.forEach(([id,k,n,d])=>{$(id).onclick=()=>{ls(k,onOff(k,d)?'0':'1');buzz();dr
 function seasonDraw(){let sn=document.querySelector('.snow');const m=new Date().getMonth(),dd=new Date().getDate(),xm=(m===11&&dd>=1)||(m===0&&dd<=6);const on=xm&&onOff('spese.sea',true);
  if(!on){if(sn)sn.remove();return}if(sn)return;sn=document.createElement('div');sn.className='snow';sn.setAttribute('aria-hidden','true');
  sn.innerHTML=Array.from({length:22},(_,i)=>`<i style="--s:${(3+Math.random()*4).toFixed(1)}px;--o:${(.25+Math.random()*.4).toFixed(2)};--x:${(i*4.6+Math.random()*4).toFixed(1)}%;--t:${(9+Math.random()*9).toFixed(1)}s;--dl:-${(Math.random()*14).toFixed(1)}s;--dx:${(Math.random()*60-30).toFixed(0)}px"></i>`).join('');document.body.appendChild(sn)}
-{const h=$('hero');let s0=null;h.addEventListener('pointerdown',e=>{if(e.target.closest('button,input,#ov,.ctype,a'))return;s0={x:e.clientX,y:e.clientY}});
- addEventListener('pointerup',e=>{if(!s0)return;const dx=e.clientX-s0.x,dy=e.clientY-s0.y;s0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){buzz();goMonth(dx<0?1:-1)}})}
+{const h=$('hero');let s0=null;const mv=x=>MSL.slice(0,4).forEach(id=>{const e=$(id);e.style.transition=x?'none':'translate .35s cubic-bezier(.2,.8,.2,1)';e.style.translate=x?x+'px 0':'';if(!x)setTimeout(()=>e.style.transition='',360)});
+ h.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.target.closest('button,input,#ov,.ctype,a,#pie'))return;s0={x:e.clientX,y:e.clientY,h:false}});
+ addEventListener('pointermove',e=>{if(!s0)return;const dx=e.clientX-s0.x,dy=e.clientY-s0.y;if(!s0.h){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){s0=null;return}if(Math.abs(dx)<10)return;s0.h=true}if(!reduce&&!e.target.closest('#mcw'))mv(dx*.35)},{passive:true});
+ const up=e=>{if(!s0)return;const dx=e.clientX-s0.x,was=s0.h;s0=null;if(!was)return;mv(0);if(e.type==='pointerup'&&Math.abs(dx)>70){buzz();goMonth(dx<0?1:-1)}};
+ addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+
+/* barra in basso: trascina il dito per spostare la lente e scegliere la scheda */
+{const bar=$('tabbar').querySelector('.tbp'),lens=$('lens');let t=null,block=0;
+ const near=x=>[...bar.querySelectorAll('[data-tab]')].reduce((a,b)=>{const d=r=>{const q=r.getBoundingClientRect();return Math.abs(x-q.left-q.width/2)};return d(b)<d(a)?b:a});
+ bar.addEventListener('pointerdown',e=>{t={x:e.clientX,on:false,b:null}});
+ bar.addEventListener('pointermove',e=>{if(!t||(!t.on&&Math.abs(e.clientX-t.x)<10))return;if(!t.on){t.on=true;bar.setPointerCapture(e.pointerId);lens.style.transition='none';lens.classList.remove('mv')}
+  const r=bar.getBoundingClientRect(),w=lens.offsetWidth;lens.style.transform=`translateX(${clamp(e.clientX-r.left-w/2,0,r.width-w)}px) scale(1.08)`;
+  const b=near(e.clientX);if(b!==t.b){t.b=b;buzz();bar.querySelectorAll('[data-tab]').forEach(z=>z.classList.toggle('on',z===b))}});
+ const end=e=>{if(!t)return;const s=t;t=null;if(!s.on)return;block=Date.now();lens.style.transition='';if(e.type==='pointerup')s.b.click();setTab(curTab)};
+ bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);
+ $('tabbar').addEventListener('click',e=>{if(e.isTrusted&&Date.now()-block<350)e.stopPropagation()},true)}
+
+/* importo: scorri sulla cifra per cancellare l'ultimo numero, come nella calcolatrice */
+{const a=$('amt');let x=null;a.addEventListener('pointerdown',e=>{x=e.clientX});a.addEventListener('pointerup',e=>{if(x!=null&&Math.abs(e.clientX-x)>40)press('⌫');x=null});a.addEventListener('pointercancel',()=>x=null)}
+
+/* notifica: scorrila verso l'alto per chiuderla */
+{const t=$('toast');let y=null;t.addEventListener('pointerdown',e=>{y=e.clientY});t.addEventListener('pointerup',e=>{if(y!=null&&e.clientY-y<-18)t.classList.remove('on');y=null});t.addEventListener('pointercancel',()=>y=null)}
 {let y0=null,pull=0;const pt=$('ptr');
  addEventListener('touchstart',e=>{y0=(scrollY<=0&&!document.body.classList.contains('sheet-open')&&e.touches.length===1)?e.touches[0].clientY:null},{passive:true});
  addEventListener('touchmove',e=>{if(y0==null)return;pull=e.touches[0].clientY-y0;if(pull>0&&scrollY<=0){pt.classList.add('on');pt.style.translate='-50% '+Math.min(pull*.5,60)+'px';pt.firstChild.style.rotate=pull*2+'deg'}else pt.classList.remove('on')},{passive:true});
