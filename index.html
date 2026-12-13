@@ -1371,6 +1371,10 @@ html.lite:not([data-skin=pixel]) .tbp,html.lite:not([data-skin=pixel]) .tbadd{ba
 html.lite .row.rv{opacity:1;transform:none;transition:height .28s var(--ease),opacity .28s}
 html.lite .sheet{box-shadow:none}
 html.lite .sheet.on>*{animation-name:none}
+/* aloni non tagliati: più spazio nella riga dei grafici e niente ritaglio sulle icone della legenda */
+@media(max-width:899px){html #hero .ctype{margin-top:2px;margin-bottom:-24px;padding-top:14px;padding-bottom:28px}}
+html .leg .li.rp{overflow:visible}
+.leg .li .rip{display:none}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
