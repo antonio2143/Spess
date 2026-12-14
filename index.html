@@ -278,7 +278,6 @@ body.sheet-open .orbs i{animation-play-state:paused}
       <div class="tot" id="tot">0,00 €</div>
       <div class="delta" id="delta"></div>
       <div class="meter" id="meter"></div>
-      <div class="ctype" id="ctype" role="tablist" aria-label="Tipo di grafico"></div>
       <div id="pie"></div>
       <div class="c2d" id="c2d" hidden></div>
       <div class="hint" id="hint">Trascina per ruotare · tocca una fetta per filtrare</div>
@@ -1113,13 +1112,24 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 <button class="fab rp" id="fab" aria-label="Aggiungi spesa"><svg class="i"><use href="#i-plus"/></svg><b class="fl">Aggiungi spesa</b></button>
 <nav class="tabbar" id="tabbar" aria-label="Navigazione">
   <div class="tbp"><span class="lens" id="lens"></span>
-    <button data-tab="home" class="on"><svg class="i"><use href="#i-casa"/></svg><em>Home</em></button>
-    <button data-tab="stats"><svg class="i"><use href="#i-bars"/></svg><em>Grafici</em></button>
-    <button data-tab="list"><svg class="i"><use href="#i-list"/></svg><em>Movimenti</em></button>
-    <button data-tab="cats"><svg class="i"><use href="#i-tag"/></svg><em>Categorie</em></button>
+    <button data-tab="home" class="on" aria-current="page"><svg class="i"><use href="#i-casa"/></svg><em>Home</em></button>
+    <button data-tab="cal"><svg class="i"><use href="#i-cal"/></svg><em>Calendario</em></button>
+    <button data-tab="stats"><svg class="i"><use href="#i-bars"/></svg><em>Statistiche</em></button>
   </div>
   <button class="tbadd" id="tbadd" aria-label="Aggiungi spesa"><svg class="i"><use href="#i-plus"/></svg></button>
 </nav>
+<style>
+/* ===== schede Home · Calendario · Statistiche ===== */
+.lmore{justify-self:center;margin-top:8px}
+#set .ctype{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+@media(max-width:859.98px){
+ .tabbar{display:flex;position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:8;justify-content:center;align-items:center;gap:10px;padding:0 max(14px,env(safe-area-inset-left));pointer-events:none}
+ body .fab#fab{display:none}
+ html body[data-view]{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+ body[data-view=home] :is(#ovw,#dcard,#cal),body[data-view=cal] :is(#hero,#ovw,#dcard,#mov),body[data-view=stats] :is(#hero,#cal,#mov){display:none}
+}
+@media(min-width:860px){[data-skin=liquid] .tabbar{display:none}[data-skin=liquid] .fab#fab{display:grid}}
+</style>
 <div class="scrim" id="scrim"></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Spesa">
@@ -1255,6 +1265,7 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
   <div class="grab" aria-hidden="true"></div>
   <div class="shd"><h2 style="margin:0">Impostazioni</h2><button class="ib" data-close aria-label="Chiudi"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="sec"><label>Tema</label><div class="skg" id="skg"></div></div>
+  <div class="sec"><label>Grafico in Home</label><div class="ctype" id="ctype" role="tablist" aria-label="Tipo di grafico"></div></div>
   <div class="sec" id="finSec"><label>Finitura della carta</label><div class="fins" id="fins"></div></div>
   <div class="sec"><label for="uname">Il tuo nome</label><input id="uname" maxlength="20" placeholder="Facoltativo, per il saluto" autocomplete="given-name"></div>
   <div class="sec"><label for="sday">Il mese inizia il giorno</label>
@@ -1651,6 +1662,8 @@ $('cal').addEventListener('click',e=>{
  const r=e.target.closest('[data-ci]');if(r){const it=items.find(x=>x.id===r.dataset.ci);if(it)openSheet(it);return}
  if(e.target.closest('[data-cadd]')){buzz();openSheet();D.date=calDay;$('date').value=calDay}});
 
+let legAll=false;
+$('leg').addEventListener('click',e=>{if(e.target.closest('[data-more]')){buzz();legAll=!legAll;render()}});
 function render(){
  const[y,m]=month.split('-').map(Number),isCur=month===curP(),td=isCur?dIdx(today(),month)+1:0;
  $('mlab').textContent=pLabel(month);$('mlab').classList.toggle('per',SD!==1);
@@ -1665,7 +1678,8 @@ function render(){
   const bi=$('meter').querySelector('i');requestAnimationFrame(()=>requestAnimationFrame(()=>bi.style.width=bi.dataset.w+'%'))}
  else $('meter').innerHTML='<button class="chip" data-a="bud">Imposta un budget mensile</button>';
  const by=cats.map(c=>({...c,c:dc(c.c),v:sum(mi.filter(x=>x.cat===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
- $('leg').innerHTML=by.map((c,i)=>`<button class="li rp${filter===c.id?' on':''}" data-f="${c.id}" style="--c:${c.c};--d:${200+i*70}ms">${ico(c.i,dc(c.c))}<span><span class="nm">${esc(c.n)}<span>${(c.v/tot*100).toFixed(0)}%</span></span><span class="tr"><i style="width:${c.v/by[0].v*100}%"></i></span>${cbLine(c)}</span>${spark(c)}<span class="v">${esc(eur(c.v))}</span></button>`+(filter===c.id?subRows(c,mi).map(z=>`<div class="lsub" style="--c:${c.c}"><span class="dot"></span><span>${esc(z.n)}</span><span class="tr"><i style="width:${z.v/c.v*100}%"></i></span><span class="v">${esc(eur(z.v))}</span></div>`).join('')+`<div class="ledit"><button class="chip rp" data-ce2="${esc(c.id)}">${svg('pen')}Modifica ${esc(c.n)}</button><button class="chip rp" data-ce2="${esc(c.id)}" data-sub="1">${svg('plus')}Sottocategoria</button></div>`:'')).join('');
+ const shown=legAll?by:by.filter((c,i)=>i<4||c.id===filter);
+ $('leg').innerHTML=shown.map((c,i)=>`<button class="li rp${filter===c.id?' on':''}" data-f="${c.id}" style="--c:${c.c};--d:${200+i*70}ms">${ico(c.i,dc(c.c))}<span><span class="nm">${esc(c.n)}<span>${(c.v/tot*100).toFixed(0)}%</span></span><span class="tr"><i style="width:${c.v/by[0].v*100}%"></i></span>${cbLine(c)}</span><span class="v">${esc(eur(c.v))}</span></button>`+(filter===c.id?subRows(c,mi).map(z=>`<div class="lsub" style="--c:${c.c}"><span class="dot"></span><span>${esc(z.n)}</span><span class="tr"><i style="width:${z.v/c.v*100}%"></i></span><span class="v">${esc(eur(z.v))}</span></div>`).join('')+`<div class="ledit"><button class="chip rp" data-ce2="${esc(c.id)}">${svg('pen')}Modifica ${esc(c.n)}</button><button class="chip rp" data-ce2="${esc(c.id)}" data-sub="1">${svg('plus')}Sottocategoria</button></div>`:'')).join('')+(by.length>4?`<button class="chip rp lmore" data-more>${legAll?'Mostra meno':'Vedi tutte ('+by.length+')'}</button>`:'');
  drawCtype();
  const is3d=(chart==='donut'||chart==='cols')&&!!window.THREE;
  $('pie').hidden=!is3d;$('c2d').hidden=is3d;pie.pause(!is3d);
@@ -1726,7 +1740,6 @@ let lastY=scrollY,sq=0;
 function onScroll(){const y=scrollY,dy=y-lastY;lastY=y;const vh=innerHeight;
  const k=clamp(y/48,0,1);$('lt').style.transform=`scale(${1-k*.12}) translateY(${-k*6}px)`;$('lt').style.opacity=1-k;$('bar').classList.toggle('scrolled',y>56);$('bar').style.setProperty('--bk',clamp((y-18)/50,0,1).toFixed(2));
  if(dy>6&&y>140){$('fab').classList.add('hid');$('tabbar').classList.add('mini')}else if(dy<-6){$('fab').classList.remove('hid');$('tabbar').classList.remove('mini')}
- if(skin==='liquid'&&!tabLock){const mv=$('mov').getBoundingClientRect().top,ow=$('ovw').getBoundingClientRect().top;const t=mv<vh*.45?'list':ow<vh*.55?'stats':'home';if(t!==curTab)setTab(t)}
  if(reduce)return;
  pie.nudge(dy*.0025);
  if(LITE){MC.sc=clamp((40-$('hero').getBoundingClientRect().top)/9,0,28);return}
@@ -1916,10 +1929,12 @@ function setTab(k,instant){curTab=k;const bar=$('tabbar'),btn=bar.querySelector(
  if(!btn||!btn.offsetWidth)return;if(instant)lens.style.transition='none';
  lens.style.width=btn.offsetWidth+'px';lens.style.transform=`translateX(${btn.offsetLeft}px)`;
  if(instant){void lens.offsetWidth;lens.style.transition=''}else if(!reduce){lens.classList.remove('mv');void lens.offsetWidth;lens.classList.add('mv')}}
-const goTo=el=>{tabLock=1;scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-80),behavior:reduce?'auto':'smooth'});setTimeout(()=>tabLock=0,900)};
-$('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;buzz();const k=b.dataset.tab;
- if(k==='cats'){setTab('cats');drawCatList();show('catl');return}
- setTab(k);if(k==='home'){tabLock=1;scrollTo({top:0,behavior:reduce?'auto':'smooth'});setTimeout(()=>tabLock=0,900)}else goTo(k==='stats'?$('ovw'):$('mov'))});
+function setView(k){setTab(k);if(document.body.dataset.view===k){scrollTo({top:0,behavior:reduce?'auto':'smooth'});return}
+ document.body.dataset.view=k;scrollTo(0,0);$('tabbar').classList.remove('mini');render();onScroll();
+ if(!reduce)document.querySelector('.grid').animate([{opacity:0,translate:'0 14px'},{opacity:1,translate:'0 0'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}
+document.body.dataset.view='home';
+new ResizeObserver(()=>setTab(curTab,true)).observe($('tabbar').querySelector('.tbp'));
+$('tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;buzz();setView(b.dataset.tab)});
 $('tbadd').onclick=()=>{buzz();openSheet()};
 $('tabbar').addEventListener('transitionend',()=>setTab(curTab,true));
 
@@ -2174,7 +2189,7 @@ const tagsOf=x=>[...new Set(((x.note||'').match(/#[\p{L}\d_-]+/gu)||[]).map(t=>t
 function drawTrips(){const m=new Map();items.forEach(x=>tagsOf(x).forEach(t=>{const o=m.get(t)||{t,v:0,n:0,a:x.date,b:x.date};o.v+=x.amount;o.n++;if(x.date<o.a)o.a=x.date;if(x.date>o.b)o.b=x.date;m.set(t,o)}));
  const l=[...m.values()].sort((a,b)=>b.b.localeCompare(a.b));
  $('tripl').innerHTML=l.length?l.map(o=>`<button class="tcard" data-t="${esc(o.t)}"><span><b>${esc(o.t)}</b><small>${o.n} ${o.n>1?'spese':'spesa'} · ${esc(fmtDay(o.a))}${o.a!==o.b?' – '+esc(fmtDay(o.b)):''}</small></span><b>${esc(eur(o.v))}</b></button>`).join(''):'<p class="sdh">Ancora nessuna etichetta.</p>'}
-$('tripl').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;hideAll();$('q').value=b.dataset.t;query=b.dataset.t;qAll=true;$('qx').hidden=false;$('qall').hidden=false;render();$('mov').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})};
+$('tripl').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;hideAll();$('q').value=b.dataset.t;query=b.dataset.t;qAll=true;setView('home');$('qx').hidden=false;$('qall').hidden=false;render();$('mov').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})};
 const CURS=['HUF','USD','GBP','CHF','PLN','CZK','JPY','SEK','NOK','DKK','RON','TRY'];
 $('fxc').innerHTML=CURS.map(c=>`<option>${c}</option>`).join('');$('fxc').value=ls('spese.fxcur')||'HUF';
 let fxEdited=false;
