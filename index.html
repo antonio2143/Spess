@@ -1143,6 +1143,17 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 .cd.on .cdot{box-shadow:0 0 0 1.5px #ffffffc0}
 #tabbar #tbadd.tbadd{background:var(--acc);color:var(--on-acc)}
 </style>
+<style>
+.dg{margin-top:12px;padding:1px 4px 4px;border:1px solid var(--line2);border-radius:18px}
+.dg .day{margin:10px 8px 4px}
+.days{position:relative}
+.days .avgl{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--mute);pointer-events:none}
+.meter i.warn{background:linear-gradient(90deg,#ffd60a,#ff9f0a)}
+.noday{display:grid;justify-items:center;gap:8px;padding:14px 0 16px;color:var(--mute)}
+.noday p{margin:0;font-size:14px}
+[data-skin=classic] #hero::before{display:none}
+#tabbar .tbp{background-color:color-mix(in srgb,var(--bg) 94%,transparent)}
+</style>
 <div class="scrim" id="scrim"></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Spesa">
@@ -1675,7 +1686,7 @@ function drawCal(){
  const sel=days[keys.indexOf(calDay)],l=(by[calDay]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
  const name=sel.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
  $('cald').innerHTML=`<div class="cdh"><span>${esc(name)}</span><span>${l.length?esc(eur(sum(l))):''}</span></div>`+
-  (l.length?l.map(x=>{const c=gc(x.cat);return`<button class="cdr" data-ci="${esc(x.id)}"><span>${esc(x.note||c.n)}<small>${esc(c.n)}</small></span><span class="v${x.amount<0?' ref':''}">${esc(sg(x))}</span></button>`}).join(''):'<p class="lab">Nessuna spesa in questo giorno.</p>')+
+  (l.length?l.map(x=>{const c=gc(x.cat);return`<button class="cdr" data-ci="${esc(x.id)}"><span>${esc(x.note||c.n)}<small>${esc(c.n)}</small></span><span class="v${x.amount<0?' ref':''}">${esc(sg(x))}</span></button>`}).join(''):'<div class="noday"><svg viewBox="0 0 64 56" width="64" height="56" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6h28v44l-4.7-3.5-4.7 3.5-4.6-3.5-4.6 3.5-4.7-3.5L18 50z"/><path d="M26 18h12M26 26h12M26 34h6"/><path d="M6 20v6M3 23h6M57 32v6M54 35h6"/></svg><p>Nessuna spesa in questo giorno.</p></div>')+
   '<button class="btn rp" data-cadd>Aggiungi in questo giorno</button>';
 }
 $('cal').addEventListener('click',e=>{
@@ -1712,7 +1723,7 @@ function render(){
  const nd=pDays(month),ds=Array(nd).fill(0),p0=pStart(month);mi.forEach(x=>{const i=dIdx(x.date,month);if(i>=0&&i<nd)ds[i]+=x.amount});
  const dAt=i=>{const t=new Date(p0);t.setDate(t.getDate()+i);return t};
  const mx=Math.max(...ds,1);
- $('days').innerHTML=ds.map((v,i)=>`<div class="${i+1===td?'t':v?'':'z'}" style="height:${Math.max(v/mx*100,3)}%;--d:${i*22}ms" title="${dLab(dAt(i))}: ${esc(eur(v))}"></div>`).join('');
+ $('days').innerHTML=ds.map((v,i)=>`<div class="${i+1===td?'t':v?'':'z'}" style="height:${Math.max(v/mx*100,3)}%;--d:${i*22}ms" title="${dLab(dAt(i))}: ${esc(eur(v))}"></div>`).join('')+(tot>0?`<i class="avgl" style="bottom:${Math.min(tot/(td||nd)/mx*100,100)}%" aria-hidden="true"></i>`:'');
  $('dax').innerHTML=`<span>${dLab(dAt(0))}</span><span>${dLab(dAt(Math.floor(nd/2)))}</span><span>${dLab(dAt(nd-1))}</span>`;
  $('avg').textContent=eur(tot/(td||nd))+' al giorno';
  drawCal();
@@ -1727,9 +1738,10 @@ function render(){
  if(!mi.length&&!all){$('list').innerHTML=`<div class="empty">${ico('wallet','#8e8e93')}<p>Nessuna spesa ${SD===1?'a '+MESI[m-1]:'in questo periodo'}.<br>Tocca + per aggiungerne una.</p>${items.length?'<button class="btn rp" data-a="addn">Aggiungi spesa</button>':'<button class="btn g rp" data-a="smp">Prova con dati di esempio</button>'}</div>`;return}
  if(!li.length){$('list').innerHTML=`<div class="empty"><p>Nessun risultato${q?' per “'+esc(query)+'”':''}.</p></div>`;return}
  let h='',cur='',n=0;
- for(const x of li){if(x.date!==cur){cur=x.date;h+=`<div class="day" data-day="${cur}"><span>${esc(fmtDay(cur))}<em class="dsel"> · seleziona il giorno</em></span><span>${esc(eur(sum(li.filter(z=>z.date===cur))))}</span></div>`}
+ for(const x of li){if(x.date!==cur){h+=(cur?'</div>':'')+'<div class="dg">';cur=x.date;h+=`<div class="day" data-day="${cur}"><span>${esc(fmtDay(cur))}<em class="dsel"> · seleziona il giorno</em></span><span>${esc(eur(sum(li.filter(z=>z.date===cur))))}</span></div>`}
   const c=gc(x.cat),fresh=!seen.has(x.id);
   h+=`<div class="row${fresh?' rv':''}${selSet.has(x.id)?' sel':''}" style="--d:${fresh?Math.min(n++,12)*45:0}ms" data-e="${esc(x.id)}"><div class="rdel"><button class="rdb" data-d="${esc(x.id)}" tabindex="-1">${svg('trash')}Elimina</button></div><div class="it" role="button" tabindex="0"><span class="chk">${svg('check')}</span>${ico(c.i,dc(c.c))}<span><div class="t1">${esc(x.note||c.n)}</div><div class="t2">${x.amount<0?'Rimborso · ':''}${esc(c.n)}${subName(x)?' · '+esc(subName(x)):''}</div></span><span class="v${x.amount<0?' ref':''}">${esc(sg(x))}</span><span class="chev">${svg('right')}</span><button class="x" data-d="${esc(x.id)}" aria-label="Elimina">${svg('trash')}</button></div></div>`}
+ h+='</div>';
  if(!seen.size)h+='<div class="swipe-tip">Scorri una spesa verso sinistra per eliminarla</div>';
  $('list').innerHTML=h;
  $('list').querySelectorAll('.row.rv').forEach(el=>{seen.add(el.dataset.e);io.observe(el)});
