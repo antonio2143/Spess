@@ -1,7 +1,7 @@
 /* Service worker di Spese: fa funzionare l'app anche senza connessione.
    Quando modifichi index.html non serve toccare nulla: la pagina viene sempre
    presa dalla rete se c'è connessione. Cambia VERSION solo se aggiungi file nuovi. */
-const VERSION = 'spese-v2';
+const VERSION = 'spese-v3';
 const SHELL = [
   './',
   './index.html',

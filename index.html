@@ -9,7 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Spese">
-<meta name="theme-color" content="#090b14">
+<meta name="theme-color" content="#f2f2f7">
+<script>try{const c=localStorage.getItem('spese.tc');if(c)document.querySelector('meta[name=theme-color]').content=c}catch(e){}</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -1604,6 +1605,7 @@ function applyLook(){
  st.setProperty('--acc-ink',light?mix(a,'#000000',L>.25?.5:.08):(L<.12?mix(a,'#ffffff',.4):a));
  st.setProperty('--toast-acc',light?(L<.12?mix(a,'#ffffff',.45):a):mix(a,'#000000',L>.25?.55:.1));
  document.querySelector('meta[name=theme-color]').content=skin==='pixel'?'#78c8f8':skin==='peach'?'#f7cda3':skin==='oceano'?'#b9d9f8':skin==='menta'?'#bde6cb':skin==='carta'?'#f4efe6':skin==='scontrino'?'#3b4a43':skin==='notte'?'#05060c':skin==='foresta'?'#06110d':skin==='clay'?'#efeaff':skin==='metal'?'#050507':skin==='liquid'?(light?'#e8ecf7':'#0a0b24'):light?'#f2f2f7':'#07080f';
+ try{localStorage.setItem('spese.tc',document.querySelector('meta[name=theme-color]').content)}catch(e){}
  pie.theme(light,skin);pieSig='';
  $('aspSec').hidden=skin!=='classic'&&skin!=='liquid';requestAnimationFrame(()=>setTab(curTab,true));$('finSec').hidden=skin!=='metal';
  const fin=ls('spese.fin')||'titanio';$('mcard').dataset.fin=fin;
