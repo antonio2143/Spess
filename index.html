@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Gestionale personale delle spese in stile iOS, con tema chiaro e scuro e colore principale a scelta. Si aggiungono spese con un tastierino rapido, si eliminano scorrendo, e si vedono per categoria in una ciambella 3D, con un carosello 3D di statistiche, barre giornaliere e budget mensile. Simile a un'app di budgeting o expense tracker.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Spese">
 <meta name="theme-color" content="#f2f2f7">
 <script>try{const c=localStorage.getItem('spese.tc');if(c)document.querySelector('meta[name=theme-color]').content=c}catch(e){}</script>
@@ -144,7 +144,7 @@ input:focus,button:focus-visible,.it:focus-visible{outline:2px solid var(--acc);
 .orbs i:nth-child(4){display:none;width:40vmax;height:40vmax;right:-10vmax;bottom:-10vmax;background:var(--o4,#ff8a3d);animation-duration:26s}
 .orbs i:nth-child(3){width:45vmax;height:45vmax;left:10vw;bottom:-30vmax;background:var(--o3);opacity:calc(var(--oo)*.7);animation-duration:34s}
 @keyframes drift{to{translate:6vmax 8vmax;scale:1.15}}
-.bar{position:sticky;top:0;z-index:6;padding:calc(6px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left))}
+.bar{position:sticky;top:0;z-index:6;padding:calc(6px + env(safe-area-inset-top) + min(20px,env(safe-area-inset-top))) max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left))}
 .bar::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--hdr);opacity:var(--bk,0)}
 .bin{max-width:1040px;margin:0 auto;display:flex;align-items:center;gap:6px;min-height:48px}
 .st{flex:1;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;opacity:0;translate:0 6px;transition:opacity .2s,translate .3s var(--ease);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
