@@ -1131,6 +1131,13 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 }
 @media(min-width:860px){[data-skin=liquid] .tabbar{display:none}[data-skin=liquid] .fab#fab{display:grid}}
 </style>
+<style>
+.tot small{font-size:.52em;letter-spacing:-.01em}
+.meter .row{align-items:baseline;flex-wrap:wrap}
+.meter .row b{font-size:21px;font-weight:700;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.meter .row b.over{color:var(--red)}
+[data-skin=pixel] .meter .row b{font-size:15px}
+</style>
 <div class="scrim" id="scrim"></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Spesa">
@@ -1464,7 +1471,11 @@ const cleanCat=c=>({id:String(c.id),n:String(c.n).trim().slice(0,24)||'Categoria
 let cats=null;try{cats=JSON.parse(localStorage.getItem('spese.cats'))}catch(e){}
 cats=(Array.isArray(cats)&&cats.length?cats:DEF).filter(c=>c&&c.id&&c.n).map(cleanCat);
 if(!cats.some(c=>c.id==='altro'))cats.push({...DEF[9]});
-let CM={};const reCM=()=>{CM=Object.fromEntries(cats.map(c=>[c.id,c]))};reCM();
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const cDist=(a,b)=>{const[r1,g1,b1]=rgb(a),[r2,g2,b2]=rgb(b),m=(r1+r2)/2;return Math.sqrt((2+m/256)*(r1-r2)**2+4*(g1-g2)**2+(2+(255-m)/256)*(b1-b2)**2)};
+const CALT=['#0a84ff','#30d158','#ffcc00','#bf5af2','#a2845e','#ff7ab6','#1f7a4d','#2b4aa8','#8a2251','#9fcf2f','#00c7be','#4a4a52','#c9c9d2','#ff6b35','#5e5ce6'];
+let CM={};const reCM=()=>{const used=[],near=h=>Math.min(1e9,...used.map(u=>cDist(h,u)));
+ CM=Object.fromEntries(cats.map(c=>{let col=c.c;if(near(col)<90)col=CALT.reduce((a,h)=>near(h)>near(a)?h:a,col);used.push(col);return[c.id,{...c,c:col}]}))};reCM();
 const gc=id=>CM[id]||CM.altro;
 const EMO={spesa:'🛒',cibo:'🍝',coffee:'☕',beer:'🍺',trasp:'🚆',car:'🚗',bike:'🚲',plane:'✈️',casa:'🏠',bolt:'⚡',svago:'🎮',film:'🎬',music:'🎵',abb:'📺',phone:'📱',gym:'🏋️',shop:'🛍️',shirt:'👕',salute:'💊',heart:'❤️',paw:'🐾',gift:'🎁',book:'📚',cap:'🎓',tag:'🏷️',wallet:'👛',star:'⭐',flame:'🔥',altro:'✨',cal:'📅',bars:'📊',avg:'➗',trend:'📈',plus:'➕'};
 const SKINS=[['classic','Classico'],['liquid','Liquid Glass'],['clay','Clay'],['metal','Metallo'],['pixel','Pixel'],['peach','Pesca'],['oceano','Oceano'],['menta','Menta'],['notte','Notte'],['foresta','Foresta'],['carta','Carta'],['scontrino','Scontrino']];
@@ -1621,9 +1632,10 @@ applyLook();
 
 /* ---------- Totale che conta ---------- */
 let shown=0,cr=0;
+const bigEur=(el,v)=>{const s=eur(v),i=s.lastIndexOf(',');if(el.id!=='tot'||i<0){el.textContent=s;return}el.innerHTML=esc(s.slice(0,i))+'<small>'+esc(s.slice(i))+'</small>'};
 function countTo(el,v,key){const st=countTo[key]||(countTo[key]={v:0,r:0});const from=st.v,t0=performance.now();st.v=v;cancelAnimationFrame(st.r);
- if(reduce||from===v){el.textContent=eur(v);return}
- (function f(t){const k=Math.min(1,(t-t0)/800),e=1-Math.pow(1-k,4);el.textContent=eur(from+(v-from)*e);if(k<1)st.r=requestAnimationFrame(f)})(t0)}
+ if(reduce||from===v){bigEur(el,v);return}
+ (function f(t){const k=Math.min(1,(t-t0)/800),e=1-Math.pow(1-k,4);bigEur(el,from+(v-from)*e);if(k<1)st.r=requestAnimationFrame(f)})(t0)}
 
 /* ---------- Render ---------- */
 function fmtDay(s){if(s===today())return'oggi';const y=new Date();y.setDate(y.getDate()-1);if(s===iso(y))return'ieri';
@@ -1676,10 +1688,10 @@ function render(){
  const pm=shiftMonth(month,-1),lim=isCur?td:99,ptot=sum(items.filter(x=>inP(x.date,pm)&&dIdx(x.date,pm)<lim));
  if(ptot>0){const d=(tot-ptot)/ptot*100;$('delta').innerHTML=`<span class="pill ${d>0?'up':''}">${d>0?'▲':'▼'} ${Math.abs(d).toFixed(0)}%</span><span>rispetto ${SD===1?'a '+MESI[(m+10)%12]:'al periodo prima'}${isCur?' allo stesso giorno':''} · ${esc(eur(ptot))}</span>`}
  else $('delta').textContent=mi.length?mi.length+(mi.length===1?' movimento':' movimenti'):'Nessuna spesa registrata';
- if(budget>0){const p=tot/budget*100;$('meter').innerHTML=`<div class="bar2"><i class="${p>100?'over':p>70?'warn':''}" style="width:0%" data-w="${Math.min(p,100)}"></i></div><div class="row"><span>${p.toFixed(0)}% del budget di ${esc(eur(budget))}</span><span>${tot<=budget?'restano '+esc(eur(budget-tot)):'sforato di '+esc(eur(tot-budget))}</span></div>`;
+ if(budget>0){const p=tot/budget*100;$('meter').innerHTML=`<div class="bar2"><i class="${p>100?'over':p>70?'warn':''}" style="width:0%" data-w="${Math.min(p,100)}"></i></div><div class="row"><b class="${tot>budget?'over':''}">${tot<=budget?'restano '+esc(eur(budget-tot)):'sforato di '+esc(eur(tot-budget))}</b><span>${p.toFixed(0)}% di ${esc(eur(budget))}</span></div>`;
   const bi=$('meter').querySelector('i');requestAnimationFrame(()=>requestAnimationFrame(()=>bi.style.width=bi.dataset.w+'%'))}
  else $('meter').innerHTML='<button class="chip" data-a="bud">Imposta un budget mensile</button>';
- const by=cats.map(c=>({...c,c:dc(c.c),v:sum(mi.filter(x=>x.cat===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
+ const by=cats.map(c=>({...c,c:dc(gc(c.id).c),v:sum(mi.filter(x=>x.cat===c.id))})).filter(c=>c.v>0).sort((a,b)=>b.v-a.v);
  const shown=legAll?by:by.filter((c,i)=>i<4||c.id===filter);
  $('leg').innerHTML=shown.map((c,i)=>`<button class="li rp${filter===c.id?' on':''}" data-f="${c.id}" style="--c:${c.c};--d:${200+i*70}ms">${ico(c.i,dc(c.c))}<span><span class="nm">${esc(c.n)}<span>${(c.v/tot*100).toFixed(0)}%</span></span><span class="tr"><i style="width:${c.v/by[0].v*100}%"></i></span>${cbLine(c)}</span><span class="v">${esc(eur(c.v))}</span></button>`+(filter===c.id?subRows(c,mi).map(z=>`<div class="lsub" style="--c:${c.c}"><span class="dot"></span><span>${esc(z.n)}</span><span class="tr"><i style="width:${z.v/c.v*100}%"></i></span><span class="v">${esc(eur(z.v))}</span></div>`).join('')+`<div class="ledit"><button class="chip rp" data-ce2="${esc(c.id)}">${svg('pen')}Modifica ${esc(c.n)}</button><button class="chip rp" data-ce2="${esc(c.id)}" data-sub="1">${svg('plus')}Sottocategoria</button></div>`:'')).join('')+(by.length>4?`<button class="chip rp lmore" data-more>${legAll?'Mostra meno':'Vedi tutte ('+by.length+')'}</button>`:'');
  drawCtype();
@@ -1889,8 +1901,8 @@ const ro2=new ResizeObserver(()=>{if(chart==='line')paint2d()});ro2.observe($('c
 /* ---------- Categorie ---------- */
 let E=null,cdelT=0;
 function drawCatList(){const cnt={};items.forEach(x=>{const k=CM[x.cat]?x.cat:'altro';cnt[k]=(cnt[k]||0)+1});
- $('clist').innerHTML=cats.map(c=>`<button class="crow rp" data-ce="${esc(c.id)}">${ico(c.i,dc(c.c))}<span class="cn">${esc(c.n)}</span><span class="cc">${cnt[c.id]||0} ${(cnt[c.id]||0)===1?'spesa':'spese'}${c.s.length?' · '+esc(c.s.map(z=>z.n).join(', ')):''}</span>${svg('right')}</button>`).join('')}
-function openEditor(id,focusSub){const c=id&&CM[id];E=c?{...c,s:c.s.map(z=>({...z}))}:{id:null,n:'',c:CCOL[(cats.length*5)%CCOL.length],i:'tag',s:[]};E.sel=null;$('sname').value='';cdelT=0;
+ $('clist').innerHTML=cats.map(c=>`<button class="crow rp" data-ce="${esc(c.id)}">${ico(c.i,dc(gc(c.id).c))}<span class="cn">${esc(c.n)}</span><span class="cc">${cnt[c.id]||0} ${(cnt[c.id]||0)===1?'spesa':'spese'}${c.s.length?' · '+esc(c.s.map(z=>z.n).join(', ')):''}</span>${svg('right')}</button>`).join('')}
+function openEditor(id,focusSub){const c=id&&cats.find(x=>x.id===id);E=c?{...c,s:c.s.map(z=>({...z}))}:{id:null,n:'',c:CCOL[(cats.length*5)%CCOL.length],i:'tag',s:[]};E.sel=null;$('sname').value='';cdelT=0;
  $('ceT').textContent=c?'Modifica categoria':'Nuova categoria';$('cname').value=E.n;$('cbud').value=E.b>0?String(E.b).replace('.',','):'';$('cdel').hidden=!c||c.id==='altro';$('cdel').lastChild.textContent='Elimina';
  drawEditor();show('cedit');if(!c)setTimeout(()=>$('cname').focus(),350);else if(focusSub)setTimeout(()=>{$('sname').scrollIntoView({block:'center',behavior:'smooth'});$('sname').focus()},420)}
 function drawSubs(){$('subl').innerHTML=E.s.length?E.s.map((z,i)=>`<span class="sch${E.sel===i?' on':''}"><button data-sr="${i}">${esc(z.n)}</button><button data-sx="${i}" aria-label="Rimuovi ${esc(z.n)}">${svg('x')}</button></span>`).join(''):'<span class="none">Nessuna sottocategoria</span>';
@@ -1993,7 +2005,7 @@ function drawSheet(pop){
  $('kind').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.kd==='1')===!!D.ref));
  $('shT').textContent=(D.id?(D.ref?'Modifica rimborso':'Modifica spesa'):(D.ref?'Nuovo rimborso':'Nuova spesa'));$('ok').textContent=D.id?'Salva':(D.ref?'Aggiungi rimborso':'Aggiungi');
  if(pop&&!reduce){a.classList.remove('pop');void a.offsetWidth;a.classList.add('pop')}
- $('cats').innerHTML=cats.map(c=>`<button class="cat${D.cat===c.id?' on':''}" style="--c:${dc(c.c)}" data-c="${esc(c.id)}">${ico(c.i,dc(c.c))}<em>${esc(c.n)}</em></button>`).join('')+`<button class="cat newc" data-newcat>${ico('plus','#8e8e93')}<em>Nuova</em></button>`;
+ $('cats').innerHTML=cats.map(c=>`<button class="cat${D.cat===c.id?' on':''}" style="--c:${dc(gc(c.id).c)}" data-c="${esc(c.id)}">${ico(c.i,dc(gc(c.id).c))}<em>${esc(c.n)}</em></button>`).join('')+`<button class="cat newc" data-newcat>${ico('plus','#8e8e93')}<em>Nuova</em></button>`;
  const cc=gc(D.cat),sb=$('subs');sb.hidden=false;sb.style.setProperty('--c',cc.c);
  sb.innerHTML=(cc.s.length?`<button class="chip rp${!D.sub?' on':''}" data-sb="">Nessuna</button>`:'')+cc.s.map(z=>`<button class="chip rp${D.sub===z.id?' on':''}" data-sb="${esc(z.id)}">${esc(z.n)}</button>`).join('')+`<button class="chip rp" data-subnew>${svg('plus')}${cc.s.length?'':'Aggiungi sottocategoria'}</button><button class="chip rp" data-catedit aria-label="Modifica ${esc(cc.n)}">${svg('pen')}${cc.s.length?'':'Modifica '+esc(cc.n)}</button>`;
 }
