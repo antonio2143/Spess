@@ -1138,6 +1138,11 @@ select{font:inherit;font-size:16px;height:48px;border-radius:14px;border:1px sol
 .meter .row b.over{color:var(--red)}
 [data-skin=pixel] .meter .row b{font-size:15px}
 </style>
+<style>
+.cd .cdot{display:block;width:6px;height:6px;border-radius:50%;margin:2px auto 0;flex:none}
+.cd.on .cdot{box-shadow:0 0 0 1.5px #ffffffc0}
+#tabbar #tbadd.tbadd{background:var(--acc);color:var(--on-acc)}
+</style>
 <div class="scrim" id="scrim"></div>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Spesa">
@@ -1654,6 +1659,8 @@ function stats(mi,tot,isCur,td,nd){
 }
 /* ---------- Calendario ---------- */
 let calDay='';
+function dayDot(l){if(!l)return'';const t={};l.forEach(x=>t[x.cat]=(t[x.cat]||0)+x.amount);const top=Object.entries(t).sort((a,b)=>b[1]-a[1])[0];
+ return top&&top[1]>0?`<i class="cdot" style="background:${dc(gc(top[0]).c)}"></i>`:''}
 function drawCal(){
  const nd=pDays(month),p0=pStart(month),by={};
  items.filter(x=>inP(x.date,month)).forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
@@ -1662,7 +1669,7 @@ function drawCal(){
  if(!keys.includes(calDay))calDay=keys.includes(today())?today():keys[0];
  const short=v=>Math.abs(v)>=1000?(v/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+'k':v.toLocaleString('it-IT',{maximumFractionDigits:Math.abs(v)<10?2:0});
  $('calg').innerHTML='<span></span>'.repeat((p0.getDay()+6)%7)+days.map(d=>{const k=iso(d),l=by[k],v=l?sum(l):0;
-  return`<button class="cd${l?' has':''}${v<0?' ref':''}${k===today()?' t':''}${k===calDay?' on':''}" data-cd="${k}" aria-pressed="${k===calDay}" aria-label="${d.getDate()} ${MESI[d.getMonth()]}${l?', '+eur(v):''}">${d.getDate()}<small>${l?short(v):''}</small></button>`}).join('');
+  return`<button class="cd${l?' has':''}${v<0?' ref':''}${k===today()?' t':''}${k===calDay?' on':''}" data-cd="${k}" aria-pressed="${k===calDay}" aria-label="${d.getDate()} ${MESI[d.getMonth()]}${l?', '+eur(v):''}">${d.getDate()}<small>${l?short(v):''}</small>${dayDot(l)}</button>`}).join('');
  $('calm').textContent=Object.keys(by).length+' giorni con spese';
  if(Object.keys(by).length===1)$('calm').textContent='1 giorno con spese';
  const sel=days[keys.indexOf(calDay)],l=(by[calDay]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
